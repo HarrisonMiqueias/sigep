@@ -1,0 +1,24 @@
+# Dependências
+node_modules/
+
+# Build do frontend
+frontend/dist/
+
+# Ambiente e segredos (mantenha apenas os .env.example)
+backend/.env
+frontend/.env
+frontend/.env.*
+!.env.example
+!*.env.example
+
+# Dados de execução, uploads e logs
+backend/storage/
+backend/storage-test/
+backend/uploads/
+*.log
+
+# Sistema operacional / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

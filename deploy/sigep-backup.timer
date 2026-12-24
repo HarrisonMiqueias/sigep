@@ -1,0 +1,11 @@
+[Unit]
+Description=SIGEP — agenda o backup diário (02:30)
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+RandomizedDelaySec=10m
+Unit=sigep-backup.service
+
+[Install]
+WantedBy=timers.target

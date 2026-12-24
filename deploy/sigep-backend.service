@@ -1,0 +1,38 @@
+[Unit]
+Description=SIGEP — Backend (API REST + Socket.IO)
+Documentation=file:///opt/sigep/docs/INSTALACAO.md
+After=network-online.target postgresql.service
+Wants=network-online.target postgresql.service
+
+[Service]
+Type=simple
+User=sigep
+Group=sigep
+WorkingDirectory=/opt/sigep/backend
+EnvironmentFile=/etc/sigep/sigep.env
+# NODE_ENV=production e demais variáveis vêm de /etc/sigep/sigep.env (ver deploy/sigep.env.example)
+ExecStart=/usr/bin/node src/server.js
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=20
+KillSignal=SIGTERM
+
+# Endurecimento básico (ajuste os caminhos se usar diretórios diferentes)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/sigep /var/log/sigep
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+# Uploads e logs ficam em STORAGE_DIR=/var/lib/sigep/storage
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=sigep-backend
+
+[Install]
+WantedBy=multi-user.target
