@@ -16,6 +16,38 @@ const nodeEnv = process.env.NODE_ENV || 'development';
 const isTest = nodeEnv === 'test';
 const isProd = nodeEnv === 'production';
 
+// Render (e outros PaaS) fornecem a URL completa do PostgreSQL em DATABASE_URL.
+// Variáveis DB_* explícitas continuam tendo prioridade quando definidas.
+let dbFromUrl = null;
+if (process.env.DATABASE_URL) {
+  let url;
+  try {
+    url = new URL(process.env.DATABASE_URL);
+  } catch {
+    throw new Error('DATABASE_URL inválida.');
+  }
+  if (!/^postgres(ql)?:$/.test(url.protocol)) {
+    throw new Error('DATABASE_URL deve usar o protocolo postgresql://');
+  }
+  const sslmode = url.searchParams.get('sslmode') || '';
+  dbFromUrl = {
+    host: decodeURIComponent(url.hostname),
+    port: Number(url.port || 5432),
+    name: decodeURIComponent(url.pathname.replace(/^\//, '')),
+    user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    ssl: ['require', 'verify-ca', 'verify-full'].includes(sslmode),
+  };
+}
+
+// Em serviços web do Render, RENDER_EXTERNAL_URL é a URL pública HTTPS do serviço.
+const renderExternalUrl = (process.env.RENDER_EXTERNAL_URL || '').trim().replace(/\/+$/, '') || null;
+const corsPadrao = [
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  ...(renderExternalUrl ? [renderExternalUrl] : []),
+].join(',');
+
 const jwtSecret = process.env.JWT_SECRET || (isProd ? '' : 'dev-only-jwt-secret-nao-usar-em-producao');
 const piiKey = process.env.PII_KEY || (isProd ? '' : '0'.repeat(64));
 
@@ -34,20 +66,23 @@ export const env = {
   isProd,
   backendRoot,
   port: Number(process.env.PORT || 4000),
-  appUrl: process.env.APP_URL || 'http://localhost:5173',
-  corsOrigins: (process.env.CORS_ORIGINS || 'http://localhost:5173,http://127.0.0.1:5173')
+  appUrl: process.env.APP_URL || renderExternalUrl || 'http://localhost:5173',
+  corsOrigins: (process.env.CORS_ORIGINS || corsPadrao)
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
   trustProxy: process.env.TRUST_PROXY || (isProd ? '1' : ''),
   db: {
-    host: process.env.DB_HOST || '/var/run/postgresql',
-    port: Number(process.env.DB_PORT || 5432),
-    name: isTest ? process.env.TEST_DB_NAME || 'sigep_test' : process.env.DB_NAME || 'sigep',
-    user: process.env.DB_USER || 'harrison',
-    password: process.env.DB_PASSWORD || '',
-    ssl: bool(process.env.DB_SSL, false),
+    host: process.env.DB_HOST || dbFromUrl?.host || '/var/run/postgresql',
+    port: Number(process.env.DB_PORT || dbFromUrl?.port || 5432),
+    name: isTest
+      ? process.env.TEST_DB_NAME || 'sigep_test'
+      : process.env.DB_NAME || dbFromUrl?.name || 'sigep',
+    user: process.env.DB_USER || dbFromUrl?.user || 'harrison',
+    password: process.env.DB_PASSWORD ?? dbFromUrl?.password ?? '',
+    ssl: bool(process.env.DB_SSL, dbFromUrl?.ssl ?? false),
     logging: bool(process.env.DB_LOGGING, false),
+    poolMax: Number(process.env.DB_POOL_MAX || 20),
   },
   jwtSecret,
   jwtExpiresIn: process.env.JWT_EXPIRA_EM || '15m',

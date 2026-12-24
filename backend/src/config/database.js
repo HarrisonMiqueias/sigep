@@ -15,7 +15,7 @@ export const sequelize = new Sequelize(env.db.name, env.db.user, env.db.password
   dialectOptions: env.db.ssl
     ? { ssl: { require: true, rejectUnauthorized: false } }
     : {},
-  pool: { max: 20, min: 2, acquire: 30000, idle: 10000 },
+  pool: { max: env.db.poolMax, min: Math.min(2, env.db.poolMax), acquire: 30000, idle: 10000 },
 });
 
 /** Executa uma consulta que retorna linhas. */

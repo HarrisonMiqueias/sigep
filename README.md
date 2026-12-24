@@ -247,6 +247,7 @@ Detalhes e convenções: [`docs/TESTES.md`](docs/TESTES.md).
 - [`docs/SEGURANCA.md`](docs/SEGURANCA.md) — controles implementados e recomendações.
 - [`docs/BACKUP.md`](docs/BACKUP.md) — backup, restauração e recuperação de desastre.
 - [`docs/TESTES.md`](docs/TESTES.md) — suíte automatizada, cenários e roteiro de validação manual.
+- [`docs/RENDER.md`](docs/RENDER.md) — teste rápido no Render (plano gratuito) com `render.yaml`.
 
 ---
 
@@ -264,6 +265,13 @@ Passo a passo completo em [`docs/INSTALACAO.md`](docs/INSTALACAO.md#implantaçã
 Funcionamento em rede local sem internet: após `npm run build`, o `frontend/dist` é estático e
 pode ser servido pelo Nginx; o backend precisa apenas de PostgreSQL local e das fontes empacotadas
 (Bootstrap Icons). Nada no runtime depende de CDNs externas.
+
+### Teste rápido no Render (gratuito)
+
+Para demonstração/teste, o repositório inclui `render.yaml` (Blueprint) e `.node-version`: um Web
+Service free serve backend + frontend compilado na mesma origem, com PostgreSQL free e seed
+demonstrativo aplicado no start. O passo a passo e as limitações do plano gratuito estão em
+[`docs/RENDER.md`](docs/RENDER.md).
 
 ---
 

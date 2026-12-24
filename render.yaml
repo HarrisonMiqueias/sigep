@@ -1,0 +1,50 @@
+# SIGEP — Blueprint de teste no Render (plano gratuito).
+# O backend Express serve também o build do frontend, mantendo cookies,
+# uploads e Socket.IO na mesma origem HTTPS.
+services:
+  - type: web
+    name: sigep
+    runtime: node
+    region: virginia
+    plan: free
+    branch: main
+    autoDeployTrigger: commit
+    buildCommand: npm --prefix backend ci --omit=dev && npm --prefix frontend ci --include=dev && npm --prefix frontend run build
+    # No plano free não há preDeployCommand: migrations + seed base/demo rodam
+    # de forma idempotente antes de iniciar o servidor.
+    startCommand: npm --prefix backend run setup -- --demo && npm --prefix backend start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: sigep-db
+          property: connectionString
+      - key: DB_SSL
+        value: "false"
+      - key: DB_POOL_MAX
+        value: "5"
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: ADMIN_EMAIL
+        value: admin@camara.local
+      - key: ADMIN_NOME
+        value: Administrador do Sistema
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: PII_KEY
+        sync: false
+      - key: LOG_LEVEL
+        value: info
+
+databases:
+  - name: sigep-db
+    databaseName: sigep
+    user: sigep
+    region: virginia
+    plan: free

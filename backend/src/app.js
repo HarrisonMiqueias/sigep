@@ -120,6 +120,38 @@ export function criarApp() {
 
   app.use('/api', montarRotasApi());
 
+  // Em produção (ex.: Render), o próprio backend pode servir o build do frontend,
+  // mantendo frontend, API, uploads e Socket.IO na mesma origem.
+  const frontendDist = path.resolve(
+    process.env.FRONTEND_DIST || path.join(env.backendRoot, '..', 'frontend', 'dist'),
+  );
+  const frontendIndex = path.join(frontendDist, 'index.html');
+  if (!env.isTest && fs.existsSync(frontendIndex)) {
+    app.use(
+      express.static(frontendDist, {
+        index: false,
+        dotfiles: 'deny',
+        setHeaders(res, filePath) {
+          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      }),
+    );
+    app.get('*', (req, res, next) => {
+      if (
+        req.path.startsWith('/api') ||
+        req.path.startsWith('/uploads') ||
+        req.path.startsWith('/socket.io') ||
+        path.extname(req.path)
+      ) {
+        return next();
+      }
+      res.setHeader('Cache-Control', 'no-cache');
+      return res.sendFile(frontendIndex);
+    });
+  }
+
   app.use(rotaNaoEncontrada);
   app.use(tratarErros);
 
