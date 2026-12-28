@@ -210,14 +210,14 @@ function TabletAtivo({ usuario, sair }) {
     <div className="tablet-shell">
       <header className="tablet-topo">
         <div className="tablet-topo-conteudo">
-          <div className="d-flex align-items-center gap-2">
+          <div className="tablet-topo-marca">
             <div className="tablet-topo-logo">S</div>
-            <div>
-              <div className="fw-bold lh-1">SIGEP · Tablet</div>
+            <div className="tablet-topo-identidade">
+              <div className="fw-bold lh-1 tablet-topo-titulo">SIGEP · Tablet</div>
               <div className="small tablet-topo-usuario">{usuario?.nome}{usuario?.vereador?.partido_sigla ? ` · ${usuario.vereador.partido_sigla}` : ''}</div>
             </div>
           </div>
-          <div className="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+          <div className="d-flex align-items-center gap-2 flex-shrink-0">
             <button type="button" className="btn btn-sm btn-outline-light tablet-topo-senha" onClick={() => setModalSenha(true)} title="Alterar minha senha" aria-label="Alterar minha senha">
               <i className="bi bi-key" />
             </button>
