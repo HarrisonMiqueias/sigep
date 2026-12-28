@@ -218,8 +218,8 @@ function TabletAtivo({ usuario, sair }) {
             </div>
           </div>
           <div className="d-flex align-items-center gap-2 flex-wrap justify-content-end">
-            <button type="button" className="btn btn-sm btn-outline-light tablet-topo-senha" onClick={() => setModalSenha(true)} title="Alterar minha senha">
-              <i className="bi bi-key me-1" /> Alterar minha senha
+            <button type="button" className="btn btn-sm btn-outline-light tablet-topo-senha" onClick={() => setModalSenha(true)} title="Alterar minha senha" aria-label="Alterar minha senha">
+              <i className="bi bi-key" />
             </button>
             <button type="button" className="btn btn-sm btn-outline-light tablet-topo-sair" onClick={sair}>
               <i className="bi bi-box-arrow-right me-1" /> Sair
