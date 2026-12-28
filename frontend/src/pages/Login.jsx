@@ -231,22 +231,6 @@ export default function Login() {
             </button>
           </form>
 
-          <div
-            style={{
-              marginTop: 22, padding: 14, borderRadius: 10, background: '#fff',
-              border: '1px solid #dde5ef', display: 'flex', gap: 12, alignItems: 'flex-start',
-            }}
-          >
-            <i className="bi bi-tablet-landscape" style={{ fontSize: 22, color: '#0b2545', marginTop: 2 }} />
-            <div style={{ fontSize: 13.5, lineHeight: 1.5 }}>
-              <strong>Acesso parlamentar</strong>
-              <div style={{ color: '#66778c' }}>
-                Vereadores entram com e-mail e senha parlamentar, sem vínculo de aparelho.{' '}
-                <a href="/tablet" style={{ fontWeight: 600 }}>Abrir acesso parlamentar</a>
-              </div>
-            </div>
-          </div>
-
           <div style={{ marginTop: 28, fontSize: 12, color: '#8a98aa', textAlign: 'center' }}>
             SIGEP — Sistema Integrado de Gestão Eletrônica do Plenário
             <br />
