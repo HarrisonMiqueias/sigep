@@ -115,7 +115,6 @@ export default function PortalSessao() {
       <CabecalhoPortal instituicao={instituicao}>
         <nav className="portal-nav" aria-label="Navegação">
           <Link to="/portal">← Voltar ao portal</Link>
-          <Link to="/login">Acesso restrito</Link>
         </nav>
       </CabecalhoPortal>
 
