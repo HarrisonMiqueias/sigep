@@ -212,7 +212,7 @@ export const SECOES = [
     resumo: 'O acesso parlamentar é a interface usada pelos vereadores no plenário, aberta em /tablet. Ele permite registrar presença, votar, acompanhar o pronunciamento em curso, solicitar e responder apartes e inscrever-se para falar, com atualização em tempo real.',
     passos: [
       'Abra /tablet em qualquer tablet, celular ou computador; o sistema conduz à tela de login. Entre com e-mail e senha parlamentar e o acesso parlamentar é aberto automaticamente. Não há código de ativação, segredo ou vínculo de aparelho.',
-      'A tela inicial mostra a sessão ativa, com etapa, local e situação, além de um cabeçalho fixo com logo, título e botão Sair.',
+      'A tela inicial mostra a sessão ativa, com etapa, local e situação, além de um cabeçalho fixo com logo, título, botão “Alterar minha senha” e botão Sair. Use “Alterar minha senha” para trocar a própria senha com segurança.',
       'Em “Minha presença”, toque em “Registrar presença”. Durante a sessão é possível marcar “Saída temporária” e depois “Retornar à sessão”.',
       'Quando houver votação aberta, os botões SIM, NÃO e ABSTENÇÃO aparecem com o tempo restante. Toque uma única vez e aguarde a confirmação. Na votação secreta o comprovante não revela o teor; na simbólica não há botões de voto.',
       'Em “Pronunciamentos”, acompanhe o orador e o cronômetro, solicite aparte ao orador, responda autorizando ou negando apartes ao seu próprio pronunciamento e inscreva-se para falar escolhendo tipo e tempo.',

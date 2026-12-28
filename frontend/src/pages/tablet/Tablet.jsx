@@ -8,6 +8,7 @@ import {
 } from '../../utils/format.js';
 import { AvatarComFallback, Carregando, StatusBadge, Vazio } from '../../components/Comuns.jsx';
 import { Feedback } from '../../components/Ui.jsx';
+import ModalAlterarSenha from '../../components/ModalAlterarSenha.jsx';
 import { useAlertaTempo } from '../../hooks/useSom.js';
 
 const MSG_PRESENCA = {
@@ -50,6 +51,7 @@ function TabletAtivo({ usuario, sair }) {
   const [tempoFala, setTempoFala] = useState('');
   const [tempoAparte, setTempoAparte] = useState(60);
   const [votoSelecionado, setVotoSelecionado] = useState(null);
+  const [modalSenha, setModalSenha] = useState(false);
   const timerDebounce = useRef(null);
   const carregandoRef = useRef(false);
 
@@ -215,11 +217,17 @@ function TabletAtivo({ usuario, sair }) {
               <div className="small tablet-topo-usuario">{usuario?.nome}{usuario?.vereador?.partido_sigla ? ` · ${usuario.vereador.partido_sigla}` : ''}</div>
             </div>
           </div>
-          <button type="button" className="btn btn-sm btn-outline-light tablet-topo-sair" onClick={sair}>
-            <i className="bi bi-box-arrow-right me-1" /> Sair
-          </button>
+          <div className="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+            <button type="button" className="btn btn-sm btn-outline-light tablet-topo-senha" onClick={() => setModalSenha(true)} title="Alterar minha senha">
+              <i className="bi bi-key me-1" /> Alterar minha senha
+            </button>
+            <button type="button" className="btn btn-sm btn-outline-light tablet-topo-sair" onClick={sair}>
+              <i className="bi bi-box-arrow-right me-1" /> Sair
+            </button>
+          </div>
         </div>
       </header>
+      <ModalAlterarSenha aberto={modalSenha} aoFechar={() => setModalSenha(false)} />
 
       <main className="tablet-conteudo">
         <Feedback erro={erro} sucesso={sucesso} aoFecharErro={() => setErro('')} aoFecharSucesso={() => setSucesso('')} />

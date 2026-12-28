@@ -4,7 +4,8 @@ import { api, mensagemErro } from '../api/client.js';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useSocketStatus } from '../contexts/SocketContext.jsx';
 import { formatarDataHora, rotulo } from '../utils/format.js';
-import { Campo, Feedback, ModalBase } from './Ui.jsx';
+import { Feedback } from './Ui.jsx';
+import ModalAlterarSenha from './ModalAlterarSenha.jsx';
 import { Carregando } from './Comuns.jsx';
 
 const MENU = [
@@ -52,7 +53,7 @@ const TITULOS = [
 ];
 
 export default function Layout() {
-  const { usuario, contexto, sair, temPermissao, ehAdmin, autenticado, carregando, atualizarUsuario } = useAuth();
+  const { usuario, contexto, sair, temPermissao, ehAdmin, autenticado, carregando } = useAuth();
   const { conectado, notificacao, versaoNotificacoes, limparNotificacao } = useSocketStatus();
   const location = useLocation();
   const navigate = useNavigate();
@@ -60,10 +61,6 @@ export default function Layout() {
   const [notifs, setNotifs] = useState({ itens: [], naoLidas: 0 });
   const [painelNotif, setPainelNotif] = useState(false);
   const [modalSenha, setModalSenha] = useState(false);
-  const [senha, setSenha] = useState({ atual: '', nova: '', confirmar: '' });
-  const [erroSenha, setErroSenha] = useState('');
-  const [okSenha, setOkSenha] = useState('');
-  const [salvandoSenha, setSalvandoSenha] = useState(false);
   const [erro, setErro] = useState('');
 
   useEffect(() => { setMenuAberto(false); }, [location.pathname]);
@@ -108,31 +105,7 @@ export default function Layout() {
     try { await sair(); } finally { navigate('/login', { replace: true }); }
   };
 
-  const abrirSenha = () => {
-    setSenha({ atual: '', nova: '', confirmar: '' });
-    setErroSenha('');
-    setOkSenha('');
-    setModalSenha(true);
-  };
-
-  const alterarSenha = async (e) => {
-    e.preventDefault();
-    setErroSenha('');
-    setOkSenha('');
-    if (!senha.atual || !senha.nova) { setErroSenha('Preencha a senha atual e a nova senha.'); return; }
-    if (senha.nova !== senha.confirmar) { setErroSenha('A confirmação não coincide com a nova senha.'); return; }
-    setSalvandoSenha(true);
-    try {
-      await api.post('/auth/alterar-senha', { senhaAtual: senha.atual, novaSenha: senha.nova });
-      setOkSenha('Senha alterada com sucesso. As demais sessões abertas foram encerradas.');
-      setSenha({ atual: '', nova: '', confirmar: '' });
-      await atualizarUsuario();
-    } catch (err) {
-      setErroSenha(mensagemErro(err, 'Não foi possível alterar a senha.'));
-    } finally {
-      setSalvandoSenha(false);
-    }
-  };
+  const abrirSenha = () => setModalSenha(true);
 
   if (carregando) return <Carregando texto="Verificando sessão..." />;
   if (!autenticado) {
@@ -258,31 +231,7 @@ export default function Layout() {
         </main>
       </div>
 
-      <ModalBase
-        aberto={modalSenha}
-        titulo="Alterar minha senha"
-        aoFechar={() => setModalSenha(false)}
-        tamanho="md"
-        rodape={(
-          <>
-            <button type="button" className="btn btn-outline-secondary" onClick={() => setModalSenha(false)}>Fechar</button>
-            <button type="submit" form="form-senha" className="btn btn-sigep" disabled={salvandoSenha}>{salvandoSenha ? 'Salvando...' : 'Alterar senha'}</button>
-          </>
-        )}
-      >
-        <form id="form-senha" onSubmit={alterarSenha}>
-          <Feedback erro={erroSenha} sucesso={okSenha} aoFecharErro={() => setErroSenha('')} />
-          <Campo rotulo="Senha atual" obrigatorio>
-            <input type="password" className="form-control" autoComplete="current-password" value={senha.atual} onChange={(e) => setSenha((s) => ({ ...s, atual: e.target.value }))} />
-          </Campo>
-          <Campo rotulo="Nova senha" obrigatorio dica="Mínimo de 8 caracteres, com letras maiúsculas, minúsculas, número e símbolo; evite dados pessoais.">
-            <input type="password" className="form-control" autoComplete="new-password" value={senha.nova} onChange={(e) => setSenha((s) => ({ ...s, nova: e.target.value }))} />
-          </Campo>
-          <Campo rotulo="Confirmar nova senha" obrigatorio>
-            <input type="password" className="form-control" autoComplete="new-password" value={senha.confirmar} onChange={(e) => setSenha((s) => ({ ...s, confirmar: e.target.value }))} />
-          </Campo>
-        </form>
-      </ModalBase>
+      <ModalAlterarSenha aberto={modalSenha} aoFechar={() => setModalSenha(false)} />
     </div>
   );
 }
