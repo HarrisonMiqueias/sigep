@@ -166,7 +166,7 @@ export default function Portal() {
 
       <footer className="portal-rodape">
         <div>{inst.nome || 'Câmara Municipal'} · SIGEP — Sistema Integrado de Gestão Eletrônica do Plenário</div>
-        <div className="mt-1">Dados atualizados em {formatarDataHora(dados?.servidorEm)} · <Link to="/portal">Atualizar página</Link> · <Link to="/login">Área administrativa</Link></div>
+        <div className="mt-1">Dados atualizados em {formatarDataHora(dados?.servidorEm)} · <Link to="/portal">Atualizar página</Link></div>
       </footer>
     </div>
   );
