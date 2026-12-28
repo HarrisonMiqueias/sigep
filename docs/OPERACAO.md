@@ -7,11 +7,11 @@ Guia prático para a equipe da Câmara (operador, secretaria, presidência e adm
 | Perfil | Acesso principal |
 |---|---|
 | **Superadministrador** | Tudo, inclusive perfis/permissões e configurações. |
-| **Administrador** | Configurações, usuários, vereadores, estrutura, sessões, matérias, dispositivos, relatórios, auditoria (exceto permissões sensíveis reservadas ao superadmin). |
+| **Administrador** | Configurações, usuários, vereadores, estrutura, sessões, matérias, relatórios, auditoria (exceto permissões sensíveis reservadas ao superadmin). |
 | **Presidente** | Operação da sessão, abertura/encerramento de votação, desempate, impedimentos, discursos, relatórios, painel. |
-| **Operador do Plenário** | Operação da sessão (iniciar, etapas, presença excepcional, telão, votações, discursos, dispositivos). |
+| **Operador do Plenário** | Operação da sessão (iniciar, etapas, presença excepcional, telão, votações, discursos). |
 | **Secretaria Legislativa** | Matérias, pauta, publicação, sessões (criação/edição), relatórios. |
-| **Vereador** | Exclusivamente o **tablet** (`/tablet`): presença, voto, inscrição, aparte. Login no painel administrativo é bloqueado (`USE_O_TABLET`). |
+| **Vereador** | Exclusivamente o **acesso parlamentar** (`/tablet`), com login por e-mail e senha: presença, voto, inscrição, aparte. Não acessa o painel administrativo. |
 | **Cidadão** | Sem acesso administrativo; o portal público é aberto. |
 
 Senha forte obrigatória; após 5 tentativas erradas o login fica bloqueado por 5 minutos. No primeiro acesso com senha temporária o sistema exige troca.
@@ -20,7 +20,7 @@ Senha forte obrigatória; após 5 tentativas erradas o login fica bloqueado por 
 
 ### 2.1 Antes da sessão
 
-1. **Dispositivos** (`/admin/dispositivos`): confira se os tablets estão vinculados aos parlamentares e com código válido (ou gere novo código). Ative cada tablet em `/tablet` (código + criação do segredo do dispositivo) e faça login com o e-mail/senha do parlamentar.
+1. **Acesso parlamentar** (`/tablet`): cada parlamentar entra diretamente com e-mail e senha, em qualquer tablet ou computador — não há cadastro de aparelho, código de ativação ou vínculo. Teste o acesso antes da sessão.
 2. **Sessões** (`/admin/sessoes`): crie a sessão (tipo, número/ano, data, local, quórum de abertura e deliberação) ou abra a sessão agendada.
 3. **Pauta** (`/admin/sessoes/:id` → Pauta): inclua as matérias, ordene e **publique** a pauta. A pauta publicada aparece no portal e no telão.
 4. **Telão** (`/painel-plenario/:sessaoId`): abra em tela cheia no computador ligado ao projetor. O telão é público e atualiza em tempo real; em caso de queda de rede ou reinício, ele se recupera sozinho.
@@ -82,35 +82,35 @@ Em `/admin/sessoes/:id` → **Discursos** (ou `/admin/discursos`), com a sessão
 
 ### 2.8 Relatórios
 
-`/admin/relatorios`: 14 relatórios oficiais — Presença por sessão, Votação nominal, Votação secreta (totais), Resultado por matéria, Pauta das sessões, Sessões realizadas, Produção legislativa, Vereadores e vínculos, Frequência parlamentar, Discursos e tempos de fala, Apartes, Dispositivos autorizados, Trilha de auditoria, Ocorrências e logs do sistema. Filtre por período/sessão/parlamentar etc., visualize em tela (JSON) e exporte em **CSV, XLSX ou PDF** (exige permissão de exportação; toda exportação é auditada).
+`/admin/relatorios`: 13 relatórios oficiais — Presença por sessão, Votação nominal, Votação secreta (totais), Resultado por matéria, Pauta das sessões, Sessões realizadas, Produção legislativa, Vereadores e vínculos, Frequência parlamentar, Discursos e tempos de fala, Apartes, Trilha de auditoria, Ocorrências e logs do sistema. Filtre por período/sessão/parlamentar etc., visualize em tela (JSON) e exporte em **CSV, XLSX ou PDF** (exige permissão de exportação; toda exportação é auditada).
 
 ### 2.9 Auditoria
 
-`/admin/auditoria`: consulte com filtros (módulo, ação, usuário, período, texto), veja detalhes (dados, IP, dispositivo, justificativa) e use **“Verificar integridade”** para recalcular a cadeia de hashes e o checkpoint. O resultado “Trilha íntegra” indica que nenhum registro foi alterado, removido ou truncado. Divergências são registradas em `logs_sistema`.
+`/admin/auditoria`: consulte com filtros (módulo, ação, usuário, período, texto), veja detalhes (dados, IP, sessão, justificativa) e use **“Verificar integridade”** para recalcular a cadeia de hashes e o checkpoint. O resultado “Trilha íntegra” indica que nenhum registro foi alterado, removido ou truncado. Divergências são registradas em `logs_sistema`.
 
 ### 2.10 Configurações, notificações e usuários
 
 - **Configurações**: identidade institucional (nome, sigla, município, endereço), quórum padrão, padrões de votação/discurso/segurança e aparência do telão/portal (cores, layout, tempo de exibição de resultado, telas automáticas). Apenas campos alterados são salvos e auditados.
 - **Notificações**: avisos internos (novo aparte, etc.) no ícone de sino; leitura individual ou “Marcar todas como lidas”; a equipe com `notificacoes.usar` pode enviar avisos.
-- **Usuários / Perfis**: criação de contas, atribuição de perfis, redefinição de senha, criação de perfis personalizados a partir das 55 permissões.
+- **Usuários / Perfis**: criação de contas, atribuição de perfis, redefinição de senha, criação de perfis personalizados a partir das 53 permissões.
 - **Estrutura / Vereadores**: partidos, legislaturas, vínculos, mesa diretora, comissões, tipos.
 
-## 3. Ativação de tablets (passo a passo)
+## 3. Acesso parlamentar (passo a passo)
 
-1. No painel, em **Dispositivos**, crie o tablet com o nome (ex.: “Tablet 01”) **ou** use um tablet pendente.
-2. Clique em **Vincular parlamentar** (ou **Gerar novo código** se já estiver vinculado e pendente). O código (formato `XXXX-XXXX`) é exibido **uma única vez** e vale por 7 dias; apenas o hash é armazenado. Anote/entregue ao parlamentar.
-3. No tablet, abra `https://<servidor>/tablet`, informe o **código de ativação**; o dispositivo gera um segredo próprio e o envia com o código (`POST /api/dispositivos/ativar`), recebendo o `deviceId`.
-4. Faça login no tablet com **e-mail e senha do vereador**. O login exige que o dispositivo esteja ativo e vinculado ao mesmo vereador.
-5. No painel, o tablet aparece como **Ativo** com a última conexão. Se necessário: **Bloquear** (revoga sessões na hora), **Desbloquear**, **Desvincular** (exige novo vínculo + código para ativar de novo) ou **Excluir**.
+1. Não há cadastro de tablets, códigos de ativação, bloqueio ou vínculo de aparelho.
+2. O parlamentar abre `https://<servidor>/tablet` em qualquer tablet, celular ou computador.
+3. Informa **e-mail e senha parlamentar** fornecidos pela administração e entra diretamente.
+4. A administração pode desativar o usuário, redefinir a senha ou encerrar sessões em **Usuários** e **Perfis e permissões** quando necessário.
+5. Para trocar de parlamentar no mesmo aparelho, basta clicar em **Sair** e fazer novo login.
 
-> Use janelas/perfis separados do navegador para a equipe e para os tablets: o cookie de refresh é compartilhado entre abas do mesmo perfil.
+> Use janelas/perfis separados do navegador para a equipe e para os parlamentares quando usar o mesmo computador: o cookie de refresh é compartilhado entre abas do mesmo perfil.
 
 ## 4. Fluxo demonstrativo rápido
 
 Após `npm run seed` e `npm run seed:demo` (dados fictícios):
 
 1. Login `admin@camara.local` / `Sigep@2026` → `/admin/sessoes` → abra “SO 1/2026 — Sessão Ordinária de demonstração” → **Iniciar sessão**.
-2. Registre presenças (tablets dos vereadores `vereador1..9@camara.local` / `Sigep@2026`, ou ações excepcionais do operador com justificativa).
+2. Registre presenças (acesso parlamentar em `/tablet` com os usuários `vereador1..9@camara.local` / `Sigep@2026`, ou ações excepcionais do operador com justificativa).
 3. **Votações** → Preparar (ex.: nominal pública, PL 1/2026, 90 s, regras padrão) → Abrir → vote pelos tablets → aguarde o encerramento automático ou encerre → resultado no telão e nos detalhes.
 4. **Discursos** → inscreva, inicie a fala, solicite um aparte no tablet e autorize no painel; encerre aparte e fala.
 5. Abra o telão e o portal, gere relatórios (CSV/XLSX/PDF) e verifique a integridade da auditoria.
@@ -119,8 +119,8 @@ Após `npm run seed` e `npm run seed:demo` (dados fictícios):
 
 - **A sessão não inicia?** O início não exige quórum; verifique se a sessão está “Agendada” e se você tem permissão `sessoes.iniciar`.
 - **Não abre a votação?** Verifique sessão em andamento, presença suficiente para o quórum de deliberação (e o `quórum específico de presença`, se preenchido na votação).
-- **Tablet não vota?** Confirme presença registrada, ausência de impedimento, votação aberta dentro do prazo e tablet ativo.
-- **Código de ativação não funciona?** Ele é de uso único e expira em 7 dias; gere novo código (o tablet precisa estar pendente e vinculado). Tablet já ativado precisa ser desvinculado/criado novamente antes de novo código.
+- **Parlamentar não vota?** Confirme presença registrada, ausência de impedimento, votação aberta dentro do prazo e se o usuário está autenticado no acesso parlamentar.
+- **Não consegue entrar em `/tablet`?** Confira e-mail e senha e se o usuário está ativo e vinculado ao vereador com perfil que inclua `tablet.usar`.
 - **“Voto já registrado” em votação secreta?** É proposital: o sigilo impede verificar qual foi o voto anterior, então uma segunda tentativa do mesmo parlamentar é recusada.
 - **O telão ficou numa tela errada?** Verifique “Tela exibida no telão” na operação da sessão; volte para “Automática”.
 - **Relatório não exporta?** Seu perfil precisa de `relatorios.exportar` (além de `relatorios.ver`).

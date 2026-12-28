@@ -64,7 +64,7 @@ const doc = new PDFDocument({
     Title: 'Manual do Usuário — SIGEP',
     Author: 'SIGEP — Sistema Integrado de Gestão Eletrônica do Plenário',
     Subject: 'Manual completo do usuário do SIGEP',
-    Keywords: 'SIGEP, manual, plenário, votação, sessão, tablet, auditoria',
+    Keywords: 'SIGEP, manual, plenário, votação, sessão, acesso parlamentar, auditoria',
   },
 });
 
@@ -221,15 +221,15 @@ doc.page.margins.bottom = 0;
 
   fonte(false, 12.2, '#d5e1f1');
   doc.text(
-    'Guia completo de todas as funções do sistema: acesso e segurança, sessões, presença e quórum, votações auditáveis, discursos e apartes, matérias e pauta, tablets dos parlamentares, telão do plenário, portal público, relatórios, auditoria, configurações, usuários e notificações.',
+    'Guia completo de todas as funções do sistema: acesso e segurança, sessões, presença e quórum, votações auditáveis, discursos e apartes, matérias e pauta, acesso parlamentar, telão do plenário, portal público, relatórios, auditoria, configurações, usuários e notificações.',
     56, 354, { width: W - 112, lineGap: 4.5 }
   );
 
   // Blocos de destaque
   const blocos = [
-    ['18', 'seções explicadas passo a passo'],
-    ['16', 'ilustrações dos módulos do sistema'],
-    ['55', 'permissões e perfis documentados'],
+    ['17', 'seções explicadas passo a passo'],
+    ['15', 'ilustrações dos módulos do sistema'],
+    ['53', 'permissões e perfis documentados'],
   ];
   const bw = (W - 112 - 24) / 3;
   blocos.forEach(([n, t], i) => {
@@ -252,7 +252,7 @@ doc.page.margins.bottom = 0;
     'Operação completa da sessão plenária: etapas, quórum, presença, pauta, ata e ocorrências',
     'Votações nominais, secretas, simbólicas e em bloco com regras de maioria, turnos e desempate',
     'Discursos com cronômetro oficial no servidor, fila de inscrições e apartes',
-    'Ativação e gestão de tablets, modo tablet do parlamentar, telão e portal público',
+    'Acesso parlamentar por e-mail e senha, telão e portal público',
     'Relatórios oficiais em CSV, XLSX e PDF, trilha de auditoria com hash SHA-256 e configurações',
   ];
   let y = 628;

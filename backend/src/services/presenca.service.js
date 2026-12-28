@@ -70,7 +70,6 @@ async function carregarPresencaCompleta(sessaoId, vereadorId, opts = {}) {
  */
 export async function registrarPresencaTablet({ sessaoId, user, ip, userAgent }) {
   const vereadorId = user.vereadorId;
-  const dispositivoId = user.deviceId;
 
   const result = await sequelize.transaction(async (t) => {
     // serializa operações de presença da sessão
@@ -111,16 +110,16 @@ export async function registrarPresencaTablet({ sessaoId, user, ip, userAgent })
     await exec(
       `UPDATE sessao_presencas
           SET status = 'presente', origem = 'tablet', registrado_em = $3, registrado_por_usuario_id = NULL,
-              dispositivo_id = $4, justificativa = NULL, saida_em = NULL, retorno_em = NULL, observacao = NULL
+              justificativa = NULL, saida_em = NULL, retorno_em = NULL, observacao = NULL
         WHERE id = $1 AND sessao_id = $2`,
-      [presenca.id, sessaoId, agora.toISOString(), dispositivoId],
+      [presenca.id, sessaoId, agora.toISOString()],
       { transaction: t },
     );
     await q(
       `INSERT INTO sessao_presenca_eventos
-         (sessao_id, presenca_id, vereador_id, tipo, status_anterior, status_novo, origem, usuario_id, dispositivo_id, justificativa)
-       VALUES ($1,$2,$3,'entrada',$4,'presente','tablet',$5,$6,NULL) RETURNING id`,
-      [sessaoId, presenca.id, vereadorId, presenca.status, user.id, dispositivoId],
+         (sessao_id, presenca_id, vereador_id, tipo, status_anterior, status_novo, origem, usuario_id, justificativa)
+       VALUES ($1,$2,$3,'entrada',$4,'presente','tablet',$5,NULL) RETURNING id`,
+      [sessaoId, presenca.id, vereadorId, presenca.status, user.id],
       { transaction: t },
     );
 
@@ -132,11 +131,10 @@ export async function registrarPresencaTablet({ sessaoId, user, ip, userAgent })
         entidade: 'sessao_presenca',
         entidadeId: presenca.id,
         sessaoId,
-        descricao: 'Presença registrada pelo próprio vereador no tablet.',
-        dados: { vereadorId, origem: 'tablet', dispositivoId, statusAnterior: presenca.status, statusNovo: 'presente' },
+        descricao: 'Presença registrada pelo próprio vereador no acesso parlamentar.',
+        dados: { vereadorId, origem: 'tablet', statusAnterior: presenca.status, statusNovo: 'presente' },
         ip,
         userAgent,
-        dispositivoId,
       },
       { transaction: t },
     );
@@ -161,7 +159,6 @@ export async function registrarPresencaTablet({ sessaoId, user, ip, userAgent })
 
 async function acaoMovimentoTablet({ sessaoId, user, ip, userAgent, tipo }) {
   const vereadorId = user.vereadorId;
-  const dispositivoId = user.deviceId;
   const result = await sequelize.transaction(async (t) => {
     const sessao = await q1('SELECT * FROM sessoes WHERE id = $1 AND excluido_em IS NULL FOR UPDATE', [sessaoId], { transaction: t });
     if (!sessao) throw notFound('SESSAO_NAO_ENCONTRADA', 'Sessão não encontrada.');
@@ -182,23 +179,23 @@ async function acaoMovimentoTablet({ sessaoId, user, ip, userAgent, tipo }) {
     if (tipo === 'saida') {
       if (emSaida) return { jaRegistrada: true, presenca, sessao };
       await exec(
-        `UPDATE sessao_presencas SET saida_em = $2, retorno_em = NULL, origem = 'tablet', dispositivo_id = $3 WHERE id = $1`,
-        [presenca.id, agora.toISOString(), dispositivoId],
+        `UPDATE sessao_presencas SET saida_em = $2, retorno_em = NULL, origem = 'tablet' WHERE id = $1`,
+        [presenca.id, agora.toISOString()],
         { transaction: t },
       );
     } else {
       if (!emSaida) return { jaRegistrada: true, presenca, sessao };
       await exec(
-        `UPDATE sessao_presencas SET retorno_em = $2, origem = 'tablet', dispositivo_id = $3 WHERE id = $1`,
-        [presenca.id, agora.toISOString(), dispositivoId],
+        `UPDATE sessao_presencas SET retorno_em = $2, origem = 'tablet' WHERE id = $1`,
+        [presenca.id, agora.toISOString()],
         { transaction: t },
       );
     }
     await q(
       `INSERT INTO sessao_presenca_eventos
-         (sessao_id, presenca_id, vereador_id, tipo, status_anterior, status_novo, origem, usuario_id, dispositivo_id)
-       VALUES ($1,$2,$3,$4,'presente','presente','tablet',$5,$6) RETURNING id`,
-      [sessaoId, presenca.id, vereadorId, tipo, user.id, dispositivoId],
+         (sessao_id, presenca_id, vereador_id, tipo, status_anterior, status_novo, origem, usuario_id)
+       VALUES ($1,$2,$3,$4,'presente','presente','tablet',$5) RETURNING id`,
+      [sessaoId, presenca.id, vereadorId, tipo, user.id],
       { transaction: t },
     );
     await auditar(
@@ -209,11 +206,10 @@ async function acaoMovimentoTablet({ sessaoId, user, ip, userAgent, tipo }) {
         entidade: 'sessao_presenca',
         entidadeId: presenca.id,
         sessaoId,
-        descricao: tipo === 'saida' ? 'Saída temporária registrada pelo tablet.' : 'Retorno registrado pelo tablet.',
-        dados: { vereadorId, origem: 'tablet', dispositivoId },
+        descricao: tipo === 'saida' ? 'Saída temporária registrada pelo acesso parlamentar.' : 'Retorno registrado pelo acesso parlamentar.',
+        dados: { vereadorId, origem: 'tablet' },
         ip,
         userAgent,
-        dispositivoId,
       },
       { transaction: t },
     );
@@ -279,13 +275,13 @@ export async function acaoPresencaOperador({ sessaoId, vereadorId, acao, justifi
       add('registrado_em = ?', agora);
       add('registrado_por_usuario_id = ?', user.id);
       add('justificativa = ?', just);
-      sets.push('dispositivo_id = NULL', 'saida_em = NULL', 'retorno_em = NULL', "observacao = 'Presença registrada excepcionalmente pelo operador'");
+      sets.push('saida_em = NULL', 'retorno_em = NULL', "observacao = 'Presença registrada excepcionalmente pelo operador'");
     } else if (acao === 'justificar') {
       tipoEvento = 'justificativa';
       sets.push("status = 'justificado'", "origem = 'operador'", 'registrado_em = NULL');
       add('registrado_por_usuario_id = ?', user.id);
       add('justificativa = ?', just);
-      sets.push('saida_em = NULL', 'retorno_em = NULL', 'dispositivo_id = NULL');
+      sets.push('saida_em = NULL', 'retorno_em = NULL');
     } else if (acao === 'saida') {
       if (presenca.status !== 'presente') throw conflict('PRESENCA_NAO_REGISTRADA', 'O parlamentar não está presente.');
       if (presenca.saida_em !== null && presenca.retorno_em === null) {
@@ -324,7 +320,7 @@ export async function acaoPresencaOperador({ sessaoId, vereadorId, acao, justifi
       sets.push("status = 'ausente'", "origem = 'operador'", 'registrado_em = NULL');
       add('registrado_por_usuario_id = ?', user.id);
       add('justificativa = ?', just);
-      sets.push('saida_em = NULL', 'retorno_em = NULL', 'dispositivo_id = NULL', "observacao = 'Ausência registrada pelo operador'");
+      sets.push('saida_em = NULL', 'retorno_em = NULL', "observacao = 'Ausência registrada pelo operador'");
     } else {
       throw badRequest('ACAO_INVALIDA', 'Ação de presença inválida.');
     }
@@ -354,7 +350,6 @@ export async function acaoPresencaOperador({ sessaoId, vereadorId, acao, justifi
         justificativa: just,
         ip: meta.ip,
         userAgent: meta.userAgent,
-        dispositivoId: null,
       },
       { transaction: t },
     );

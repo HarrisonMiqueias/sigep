@@ -12,8 +12,6 @@ export function hmacHex(texto, purpose = 'token') {
 }
 
 export const hashToken = (token) => hmacHex(token, 'token');
-export const hashSegredoDispositivo = (segredo) => hmacHex(segredo, 'device-secret');
-export const hashCodigoAtivacao = (codigo) => hmacHex(String(codigo).trim().toUpperCase(), 'device-code');
 export const hashCpf = (cpfDigitos) => hmacHex(String(cpfDigitos), 'cpf');
 
 /** Comparação em tempo constante de dois hex/texto. */
@@ -26,15 +24,6 @@ export function iguaisSeguro(a, b) {
 
 export function tokenAleatorio(bytes = 32) {
   return crypto.randomBytes(bytes).toString('hex');
-}
-
-/** Código de ativação legível (sem caracteres ambíguos). */
-export function codigoAtivacao(tamanho = 8) {
-  const alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = crypto.randomBytes(tamanho);
-  let out = '';
-  for (let i = 0; i < tamanho; i++) out += alfabeto[bytes[i] % alfabeto.length];
-  return `${out.slice(0, 4)}-${out.slice(4)}`;
 }
 
 /** Criptografia AES-256-GCM para dados pessoais sensíveis (CPF). */

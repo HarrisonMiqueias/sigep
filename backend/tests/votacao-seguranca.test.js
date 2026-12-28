@@ -73,7 +73,7 @@ describe('Segurança e integridade da votação (concorrência, timer, cancelame
     ]);
     const totais = await q1(
       `SELECT count(*)::int AS votos, count(DISTINCT vereador_id)::int AS votantes,
-              count(*) FILTER (WHERE dispositivo_id IS NOT NULL AND sessao_autenticacao_id IS NOT NULL)::int AS rastreaveis
+              count(*) FILTER (WHERE sessao_autenticacao_id IS NOT NULL)::int AS rastreaveis
          FROM votacao_votos WHERE votacao_id = $1`,
       [prep.id],
     );
@@ -455,9 +455,9 @@ describe('Segurança e integridade da votação (concorrência, timer, cancelame
     const forjada = await q1(
       `INSERT INTO auditoria
         (criado_em, usuario_id, usuario_nome, usuario_email, perfil, acao, modulo, entidade, entidade_id,
-         descricao, dados, ip, user_agent, dispositivo_id, sessao_id, justificativa, hash_anterior, hash)
+         descricao, dados, ip, user_agent, sessao_id, justificativa, hash_anterior, hash)
        SELECT criado_em, usuario_id, usuario_nome, usuario_email, perfil, acao, modulo, entidade, entidade_id,
-              descricao, dados, ip, user_agent, dispositivo_id, sessao_id, justificativa, hash, repeat('f', 64)
+              descricao, dados, ip, user_agent, sessao_id, justificativa, hash, repeat('f', 64)
          FROM auditoria ORDER BY id DESC LIMIT 1
        RETURNING id`,
     );

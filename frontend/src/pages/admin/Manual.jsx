@@ -24,7 +24,7 @@ export default function Manual() {
         <h1>Manual do usuário</h1>
         <p>
           Guia completo de todas as funções do SIGEP — Sistema Integrado de Gestão Eletrônica do Plenário:
-          acesso, sessões, presença e quórum, votações, discursos, matérias e pauta, tablets, telão, portal,
+          acesso, sessões, presença e quórum, votações, discursos, matérias e pauta, acesso parlamentar, telão, portal,
           relatórios, auditoria, configurações, usuários e notificações.
         </p>
         <div className="manual-hero-acoes no-print">

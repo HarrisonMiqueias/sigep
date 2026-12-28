@@ -146,7 +146,7 @@ export async function calcularQuorumSessao(sessaoId, opts = {}) {
 export async function listarPresencasSessao(sessaoId, opts = {}) {
   return q(
     `SELECT sp.id, sp.sessao_id, sp.vereador_id, sp.status, sp.origem, sp.registrado_em,
-            sp.registrado_por_usuario_id, sp.dispositivo_id, sp.justificativa, sp.saida_em, sp.retorno_em,
+            sp.registrado_por_usuario_id, sp.justificativa, sp.saida_em, sp.retorno_em,
             (sp.status = 'presente' AND (sp.saida_em IS NULL OR sp.retorno_em IS NOT NULL)) AS presente_efetivo,
             sp.saida_em IS NOT NULL AND sp.retorno_em IS NULL AS em_saida_temporaria,
             v.nome_completo, v.nome_parlamentar, v.foto_url, v.situacao AS situacao_vereador,

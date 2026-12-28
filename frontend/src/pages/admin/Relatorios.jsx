@@ -7,7 +7,7 @@ import { Campo, Feedback, SelectIcone } from '../../components/Ui.jsx';
 
 const MODULOS_AUDITORIA = [
   'auth', 'usuarios', 'perfis', 'vereadores', 'partidos', 'legislaturas', 'mesa', 'comissoes',
-  'sessoes', 'presenca', 'pauta', 'materias', 'votacoes', 'discursos', 'dispositivos',
+  'sessoes', 'presenca', 'pauta', 'materias', 'votacoes', 'discursos',
   'painel', 'relatorios', 'configuracoes', 'arquivos', 'sistema',
 ];
 

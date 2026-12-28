@@ -13,12 +13,11 @@
 |---|---|
 | Senhas | **Argon2id** (parâmetros OWASP: `memoryCost 19456`, `timeCost 2`, `parallelism 1`). Política de senha forte (`validarForcaSenha`). |
 | Força bruta | Rate limit por IP (global e específico em `/api/auth`); bloqueio do usuário por 5 minutos após 5 tentativas inválidas. |
-| Access token | JWT HS256 de curta duração (`JWT_EXPIRA_EM`, padrão 15 min), payload mínimo `{ sub, sid, did?, typ: 'access' }`, issuer `sigep`. Mantido **somente em memória** no frontend. |
+| Access token | JWT HS256 de curta duração (`JWT_EXPIRA_EM`, padrão 15 min), payload mínimo `{ sub, sid, typ: 'access' }`, issuer `sigep`. Mantido **somente em memória** no frontend. |
 | Refresh token | Opaco, em cookie `sigep_refresh` com `HttpOnly`, `SameSite=Strict`, `Secure` (produção), `Path=/api/auth`; armazenado apenas como hash SHA-256 em `sessoes_autenticacao`. |
 | Rotação e reuso | Cada refresh é de uso único (rotacionado). Apresentar um refresh já revogado **revoga toda a família** (sessão), limitando roubo de token. |
-| Revogação | Logout, troca de senha, bloqueio/desvinculação/exclusão de dispositivo, inativação de usuário e reset de senha revogam sessões. O backend verifica a sessão de autenticação e o usuário/dispositivo **a cada requisição**. |
-| Separação de perfis | Usuário somente-vereador não entra no painel administrativo (`403 USE_O_TABLET`). Rotas administrativas exigem permissão específica; o token de tablet só é aceito em rotas de tablet/voto com dispositivo ativo vinculado ao mesmo vereador. |
-| Dispositivos | Ativação por código de uso único + segredo gerado pelo próprio tablet; código e segredo armazenados apenas como hash; código expira em 7 dias; bloqueio revoga sessões e derruba o socket do dispositivo. |
+| Revogação | Logout, troca de senha, inativação/exclusão de usuário e reset de senha revogam sessões. O backend verifica a sessão de autenticação e o usuário **a cada requisição**. |
+| Separação de perfis | Usuário somente-parlamentar não entra no painel administrativo. Rotas administrativas exigem permissão específica; as rotas parlamentares exigem usuário vinculado a vereador e a permissão `tablet.usar`, sem vínculo de aparelho. |
 
 ## 3. Proteções web (OWASP)
 
@@ -52,7 +51,7 @@
 ### Dados pessoais (PII)
 
 - CPF: hash (busca/unicidade) + criptografia autenticada **AES-256-GCM** com chave derivada de `PII_KEY`; exibição mascarada; acesso ao CPF completo exige permissão `vereadores.ver_cpf` e é auditado.
-- Senhas (Argon2id), códigos de ativação, segredos de dispositivo e refresh tokens nunca são armazenados em claro.
+- Senhas (Argon2id) e refresh tokens nunca são armazenados em claro.
 - Telão e portal são públicos e recebem apenas dados públicos (sem CPF, e-mail, voto secreto individual ou dados internos).
 - **Votação secreta**: o voto é gravado em `votos_sigilosos (id, votacao_id, voto)` sem qualquer vínculo com o votante; a participação usa `votacao_participantes.votou_em`. API, painel, telão e relatórios nunca expõem o voto individual secreto. Em `votacao_votos` (pública) há unicidade por votante e votação.
 
@@ -62,13 +61,13 @@
 - **Triggers append-only** bloqueiam UPDATE/DELETE/TRUNCATE em `auditoria`, `votacao_eventos`, `votacao_votos`, `votos_sigilosos`, `discurso_eventos`, `sessao_eventos`, `sessao_presenca_eventos` e `materias_tramitacoes` (erro `55000`); `votacao_resultados` é protegida por trigger; a auditoria também impede exclusão/truncamento.
 - **Hash de apuração** em `votacao_resultados.hash_apuracao` referencia os dados do resultado.
 - **Verificação** em `GET /api/auditoria/verificar`: recalcula a cadeia e compara com o checkpoint; divergências são registradas em `logs_sistema`.
-- Ações auditadas incluem login/logout, falhas e bloqueios, sessão (criar/iniciar/suspender/retomar/encerrar/cancelar/etapa/tela/ata), presença excepcional, matérias/pauta, preparação/abertura/voto/encerramento/cancelamento/desempate/impedimento de votação, discursos/apartes, dispositivos (criar/vincular/ativar/regenerar/bloquear/desvincular), usuários/perfis, configurações, exportação de relatórios e visualização de CPF completo.
+- Ações auditadas incluem login/logout, falhas e bloqueios, sessão (criar/iniciar/suspender/retomar/encerrar/cancelar/etapa/tela/ata), presença excepcional, matérias/pauta, preparação/abertura/voto/encerramento/cancelamento/desempate/impedimento de votação, discursos/apartes, usuários/perfis, configurações, exportação de relatórios e visualização de CPF completo.
 
 ## 5. Cabeçalhos e transporte
 
 - Produção sempre em **HTTPS** (Nginx TLS 1.2/1.3) com redirecionamento 80→443, HSTS, `Referrer-Policy` e `X-Frame-Options: DENY`.
 - `TRUST_PROXY=1` para obter IP real atrás do Nginx; `COOKIE_SECURE=true` para o cookie de refresh exigir TLS.
-- Socket.IO restrito às origens permitidas, autenticado pelo mesmo JWT e com salas segregadas (público × equipe × dispositivo × usuário).
+- Socket.IO restrito às origens permitidas, autenticado pelo mesmo JWT e com salas segregadas (público × equipe × usuário).
 - Helmet na API com CSP restritiva; `x-powered-by` desabilitado.
 
 ## 6. Segredos e configuração
@@ -83,15 +82,15 @@
 
 | Perfil | Permissões |
 |---|---|
-| Superadministrador | 55 (todas) |
-| Administrador | 54 (todas exceto a reservada ao superadmin em perfis/permissões) |
-| Presidente | 32 (operação da sessão, votação, discurso, relatórios, painel...) |
-| Operador do Plenário | 29 (operação da sessão, presença, telão, dispositivos, discursos) |
-| Secretaria Legislativa | 24 (matérias, pauta, sessões, relatórios) |
+| Superadministrador | 53 (todas) |
+| Administrador | 52 (todas exceto a reservada ao superadmin em perfis/permissões) |
+| Presidente | 31 (operação da sessão, votação, discurso, relatórios, painel...) |
+| Operador do Plenário | 28 (operação da sessão, presença, telão, discursos) |
+| Secretaria Legislativa | 23 (matérias, pauta, sessões, relatórios) |
 | Vereador | 1 (`tablet.usar`) |
 | Cidadão | 0 |
 
-Perfis personalizados podem ser criados com qualquer subconjunto das 55 permissões; alterações valem imediatamente porque as permissões são recarregadas do banco a cada requisição.
+Perfis personalizados podem ser criados com qualquer subconjunto das 53 permissões; alterações valem imediatamente porque as permissões são recarregadas do banco a cada requisição.
 
 ## 8. Checklist de produção
 
@@ -105,12 +104,12 @@ Perfis personalizados podem ser criados com qualquer subconjunto das 55 permiss�
 - [ ] Monitoramento do `/api/health` (`scripts/healthcheck.sh`) e dos logs (`journalctl -u sigep-backend`).
 - [ ] Testes automatizados executados na versão implantada (`cd backend && npm test`).
 - [ ] Revisão periódica da trilha de auditoria e verificação de integridade.
-- [ ] Plano de resposta a incidentes: revogar sessões (bloquear dispositivos, redefinir senhas), preservar logs/backups.
+- [ ] Plano de resposta a incidentes: revogar sessões (desativar usuários, redefinir senhas), preservar logs/backups.
 
 ## 9. Limitações e recomendações
 
 - A responsabilidade por TLS, firewall e segurança física dos tablets é da implantação.
-- Em tablets compartilhados, use o bloqueio de dispositivo ao final do mandato/sessão e desvincule ao trocar o parlamentar.
+- Em tablets compartilhados, oriente o parlamentar a clicar em “Sair” ao terminar e desative o usuário quando ele deixar a Casa.
 - Faça cópias externas dos backups (o backup local sozinho não protege contra perda do servidor).
 - Revise periodicamente perfis e usuários ativos; remova vínculos de parlamentares que deixarem a Casa.
 - A votação secreta protege o sigilo no nível de dados/API; segurança física do tablet e do login do parlamentar continua sendo necessária.

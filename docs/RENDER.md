@@ -41,7 +41,7 @@ npm --prefix backend run setup -- --demo && npm --prefix backend start
 ```
 
 Ou seja: aplica as migrations, cria permissões/perfis/administrador e carrega o seed demonstrativo
-(partidos, 9 vereadores, tablets, matérias e 1 sessão ordinária agendada). O build executa:
+(partidos, 9 vereadores com acesso parlamentar, matérias e 1 sessão ordinária agendada). O build executa:
 
 ```bash
 npm --prefix backend ci --omit=dev && npm --prefix frontend ci --include=dev && npm --prefix frontend run build
@@ -100,9 +100,7 @@ Credenciais do seed demonstrativo:
 | Operador do Plenário | `operador@camara.local` | `Sigep@2026` |
 | Vereadores | `vereador1@camara.local` … `vereador9@camara.local` | `Sigep@2026` |
 
-Os códigos de ativação dos tablets são impressos no log do primeiro deploy (saída do `seed:demo`).
-Se precisar de novos códigos, entre como administrador e gere em **Dispositivos → Gerar novo código
-de ativação** (ou use “Vincular parlamentar”).
+Os parlamentares entram em `/tablet` diretamente com e-mail e senha (usuários `vereador1..9@camara.local`, senha `Sigep@2026` no ambiente demonstrativo). Não há códigos de ativação nem vínculo de aparelhos.
 
 ## 5. Limitações do plano gratuito
 

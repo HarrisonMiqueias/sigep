@@ -27,7 +27,7 @@ const lerBinario = (res, cb) => {
 
 const TIPOS_ESPERADOS = [
   'presenca', 'votacao_nominal', 'votacao_secreta', 'resultado_materia', 'pauta', 'sessoes_realizadas',
-  'producao_legislativa', 'vereadores', 'frequencia', 'discursos', 'apartes', 'dispositivos', 'auditoria',
+  'producao_legislativa', 'vereadores', 'frequencia', 'discursos', 'apartes', 'auditoria',
   'ocorrencias_logs',
 ];
 
@@ -218,10 +218,10 @@ describe('Arquivos, uploads validados e relatórios exportáveis', () => {
 
   /* ============================ RELATÓRIOS ============================ */
 
-  it('expõe o catálogo de 14 relatórios e gera dados reais (JSON) para todos os tipos', async () => {
+  it('expõe o catálogo de 13 relatórios e gera dados reais (JSON) para todos os tipos', async () => {
     const catalogo = await supertest(app).get('/api/relatorios/catalogo').set(auth(admin.token));
     expect(catalogo.status).toBe(200);
-    expect(catalogo.body.itens).toHaveLength(14);
+    expect(catalogo.body.itens).toHaveLength(13);
     expect(catalogo.body.itens.map((r) => r.tipo)).toEqual(TIPOS_ESPERADOS);
     for (const item of catalogo.body.itens) {
       expect(typeof item.nome).toBe('string');

@@ -192,7 +192,6 @@ describe('Tempo real (Socket.IO): autenticação, salas, eventos, sigilo e recup
     for (const t of estrutura.tablets) {
       expect(textoParlamentares).not.toContain(t.email);
       expect(textoParlamentares).not.toContain(t.cpf);
-      expect(textoParlamentares).not.toContain(t.dispositivoId);
     }
     expect(textoParlamentares).not.toMatch(/senha|password|cpf|@teste\.local/i);
     const textoConfig = JSON.stringify(estado.configuracao);

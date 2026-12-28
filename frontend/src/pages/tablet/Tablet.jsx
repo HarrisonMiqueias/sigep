@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { api, apiAuth, lerCredenciaisTablet, mensagemErro, salvarCredenciaisTablet } from '../../api/client.js';
+import { api, mensagemErro } from '../../api/client.js';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 import { useSessaoSocket } from '../../contexts/SocketContext.jsx';
 import {
-  formatarDataHora, formatarMs, formatarSegundos, gerarSegredoDispositivo, rotulo,
+  formatarDataHora, formatarMs, formatarSegundos, rotulo,
 } from '../../utils/format.js';
 import { AvatarComFallback, Carregando, StatusBadge, Vazio } from '../../components/Comuns.jsx';
 import { Campo, Feedback } from '../../components/Ui.jsx';
@@ -21,53 +21,17 @@ function formatarRestante(ms) {
 
 export default function Tablet() {
   const { usuario, autenticado, carregando, ehTablet, login, sair } = useAuth();
-  const [credenciais, setCredenciais] = useState(() => lerCredenciaisTablet());
-  const [modo, setModo] = useState('ativar');
-  const [ativacao, setAtivacao] = useState({ codigo: '' });
   const [formLogin, setFormLogin] = useState({ email: '', senha: '' });
   const [erroAuth, setErroAuth] = useState('');
-  const [okAuth, setOkAuth] = useState('');
   const [ocupadoAuth, setOcupadoAuth] = useState(false);
-
-  useEffect(() => {
-    if (credenciais) setModo('entrar');
-  }, [credenciais]);
-
-  const ativar = async (e) => {
-    e.preventDefault();
-    setErroAuth(''); setOkAuth('');
-    const codigo = ativacao.codigo.trim();
-    if (!codigo) { setErroAuth('Informe o código de ativação fornecido pela administração.'); return; }
-    setOcupadoAuth(true);
-    try {
-      const deviceSecret = gerarSegredoDispositivo(48);
-      // O identificador do tablet é o gerado pelo servidor no cadastro (retornado na ativação).
-      const { data } = await apiAuth.post('/dispositivos/ativar', { codigoAtivacao: codigo, deviceSecret, versaoApp: '1.0.0' });
-      if (!data?.deviceId) throw new Error('O servidor não retornou a identificação do tablet.');
-      const dados = { deviceId: data.deviceId, deviceSecret };
-      salvarCredenciaisTablet(dados);
-      setCredenciais(lerCredenciaisTablet());
-      setAtivacao({ codigo: '' });
-      setModo('entrar');
-      setOkAuth('Tablet ativado. Agora entre com seu e-mail e senha parlamentar.');
-    } catch (err) {
-      setErroAuth(mensagemErro(err, 'Não foi possível ativar este tablet.'));
-    } finally {
-      setOcupadoAuth(false);
-    }
-  };
 
   const entrar = async (e) => {
     e.preventDefault();
-    setErroAuth(''); setOkAuth('');
+    setErroAuth('');
     if (!formLogin.email.trim() || !formLogin.senha) { setErroAuth('Informe e-mail e senha.'); return; }
-    if (!credenciais) { setErroAuth('Ative o tablet primeiro com o código de ativação.'); return; }
     setOcupadoAuth(true);
     try {
-      await login({
-        email: formLogin.email.trim(), senha: formLogin.senha,
-        deviceId: credenciais.deviceId, deviceSecret: credenciais.deviceSecret, tablet: true,
-      });
+      await login({ email: formLogin.email.trim(), senha: formLogin.senha });
       setFormLogin({ email: '', senha: '' });
     } catch (err) {
       setErroAuth(err.message || 'Não foi possível entrar.');
@@ -76,19 +40,11 @@ export default function Tablet() {
     }
   };
 
-  const redefinirDispositivo = () => {
-    if (!window.confirm('Remover as credenciais deste tablet? Será necessário ativar novamente com um novo código.')) return;
-    salvarCredenciaisTablet(null);
-    setCredenciais(null);
-    setModo('ativar');
-    setErroAuth(''); setOkAuth('');
-  };
-
   const sairTablet = async () => {
     await sair();
   };
 
-  if (carregando) return <Carregando texto="Verificando tablet..." />;
+  if (carregando) return <Carregando texto="Verificando acesso parlamentar..." />;
 
   if (!autenticado || !ehTablet) return (
     <div className="tablet-login-fundo">
@@ -97,51 +53,36 @@ export default function Tablet() {
           <div className="tablet-login-escudo">S</div>
           <div>
             <strong>SIGEP</strong>
-            <small>Tablet parlamentar</small>
+            <small>Acesso parlamentar</small>
           </div>
         </div>
-        <h1 className="tablet-login-titulo">{credenciais ? 'Entrar no tablet' : 'Ativar tablet'}</h1>
+        <h1 className="tablet-login-titulo">Entrar no acesso parlamentar</h1>
         <p className="tablet-login-descricao">
-          {credenciais
-            ? 'Este tablet já está ativado. Entre com seu e-mail e senha parlamentar.'
-            : 'Digite o código de ativação gerado pela administração do SIGEP.'}
+          Entre com seu e-mail e senha parlamentar fornecidos pela administração do SIGEP.
         </p>
-        <Feedback erro={erroAuth} sucesso={okAuth} aoFecharErro={() => setErroAuth('')} aoFecharSucesso={() => setOkAuth('')} />
-        {!credenciais || modo === 'ativar' ? (
-          <form onSubmit={ativar}>
-            <Campo rotulo="Código de ativação" obrigatorio dica="Formato: XXXX-XXXX-XXXX (válido por 7 dias).">
-              <input
-                className="form-control tablet-login-input text-uppercase mono" autoComplete="off" spellCheck="false"
-                autoCapitalize="characters" inputMode="text"
-                value={ativacao.codigo} onChange={(e) => setAtivacao({ codigo: e.target.value })} placeholder="XXXX-XXXX-XXXX"
-              />
-            </Campo>
-            <button type="submit" className="btn btn-sigep w-100 tablet-login-btn" disabled={ocupadoAuth}>
-              {ocupadoAuth ? 'Ativando...' : 'Ativar este tablet'}
-            </button>
-            {credenciais ? (
-              <button type="button" className="btn btn-link w-100 mt-2 tablet-login-link" onClick={() => setModo('entrar')}>Já tenho o tablet ativado</button>
-            ) : null}
-          </form>
-        ) : (
-          <form onSubmit={entrar}>
-            <Campo rotulo="E-mail parlamentar" obrigatorio>
-              <input type="email" className="form-control tablet-login-input" autoComplete="username" inputMode="email" autoCapitalize="none" value={formLogin.email} onChange={(e) => setFormLogin((f) => ({ ...f, email: e.target.value }))} />
-            </Campo>
-            <Campo rotulo="Senha" obrigatorio>
-              <input type="password" className="form-control tablet-login-input" autoComplete="current-password" value={formLogin.senha} onChange={(e) => setFormLogin((f) => ({ ...f, senha: e.target.value }))} />
-            </Campo>
-            <button type="submit" className="btn btn-sigep w-100 tablet-login-btn" disabled={ocupadoAuth}>
-              {ocupadoAuth ? 'Entrando...' : 'Entrar'}
-            </button>
-            <div className="tablet-login-acoes">
-              <button type="button" className="btn btn-link tablet-login-link" onClick={() => setModo('ativar')}>Ativar outro código</button>
-              <button type="button" className="btn btn-link tablet-login-link text-danger" onClick={redefinirDispositivo}>Esquecer este tablet</button>
-            </div>
-          </form>
-        )}
+        <Feedback erro={erroAuth} aoFecharErro={() => setErroAuth('')} />
+        <form onSubmit={entrar}>
+          <Campo rotulo="E-mail parlamentar" obrigatorio>
+            <input
+              type="email" className="form-control tablet-login-input" autoComplete="username"
+              inputMode="email" autoCapitalize="none" autoFocus
+              value={formLogin.email}
+              onChange={(e) => setFormLogin((f) => ({ ...f, email: e.target.value }))}
+            />
+          </Campo>
+          <Campo rotulo="Senha" obrigatorio>
+            <input
+              type="password" className="form-control tablet-login-input" autoComplete="current-password"
+              value={formLogin.senha}
+              onChange={(e) => setFormLogin((f) => ({ ...f, senha: e.target.value }))}
+            />
+          </Campo>
+          <button type="submit" className="btn btn-sigep w-100 tablet-login-btn" disabled={ocupadoAuth}>
+            {ocupadoAuth ? 'Entrando...' : 'Entrar'}
+          </button>
+        </form>
         <div className="tablet-login-rodape">
-          <a href="/login">Acesso administrativo</a>
+          <a href="/login">Painel administrativo</a>
           <span aria-hidden="true">·</span>
           <a href="/portal">Portal público</a>
         </div>

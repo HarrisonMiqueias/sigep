@@ -23,7 +23,6 @@ const MODULOS = [
   ['materias', 'Matérias'],
   ['votacoes', 'Votações'],
   ['discursos', 'Discursos'],
-  ['dispositivos', 'Dispositivos'],
   ['painel', 'Telão / painel'],
   ['relatorios', 'Relatórios'],
   ['configuracoes', 'Configurações'],
@@ -267,7 +266,6 @@ export default function Auditoria() {
                 <div className="col-md-6"><strong>Usuário:</strong> {a.usuario_nome || 'Sistema'}{a.usuario_email ? ` (${a.usuario_email})` : ''}</div>
                 <div className="col-md-4"><strong>Módulo:</strong> {a.modulo || '—'}</div>
                 <div className="col-md-4"><strong>Entidade:</strong> {a.entidade || '—'} {a.entidade_id ? `(${a.entidade_id})` : ''}</div>
-                <div className="col-md-4"><strong>Dispositivo:</strong> {a.dispositivo_id || '—'}</div>
                 <div className="col-md-4"><strong>Sessão:</strong> {a.sessao_id || '—'}</div>
                 <div className="col-md-4"><strong>IP:</strong> {a.ip || '—'}</div>
                 <div className="col-md-4"><strong>Perfil:</strong> {a.perfil || '—'}</div>

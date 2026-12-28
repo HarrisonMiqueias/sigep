@@ -32,7 +32,7 @@ export function calcularHashAuditoria(row) {
  * Deve ser chamado DENTRO da mesma transação da operação auditada sempre que possível.
  *
  * @param {object} entrada { usuario, usuarioId, usuarioNome, usuarioEmail, perfil, acao, modulo,
- *   entidade, entidadeId, descricao, dados, ip, userAgent, dispositivoId, sessaoId, justificativa }
+ *   entidade, entidadeId, descricao, dados, ip, userAgent, sessaoId, justificativa }
  * @param {object} opts { transaction }
  */
 export async function auditar(entrada, opts = {}) {
@@ -60,7 +60,8 @@ export async function auditar(entrada, opts = {}) {
       dados,
       ip: entrada.ip ?? null,
       user_agent: entrada.userAgent ?? null,
-      dispositivo_id: entrada.dispositivoId ?? null,
+      // Campo legado mantido apenas para preservar a verificação dos hashes históricos.
+      dispositivo_id: null,
       sessao_id: entrada.sessaoId ?? null,
       justificativa: entrada.justificativa ?? null,
       hash_anterior: integ.ultimo_hash,
@@ -116,7 +117,6 @@ export function metaAuditoria(req) {
   return {
     ip: req.ip || req.socket?.remoteAddress || null,
     userAgent: req.get('user-agent') || null,
-    dispositivoId: req.user?.deviceId || null,
   };
 }
 
@@ -127,7 +127,6 @@ export async function auditarReq(req, entrada, opts = {}) {
       usuario: req.user || null,
       ...metaAuditoria(req),
       ...entrada,
-      dispositivoId: entrada.dispositivoId ?? req.user?.deviceId ?? null,
     },
     opts,
   );

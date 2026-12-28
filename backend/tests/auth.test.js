@@ -12,7 +12,7 @@ const cookieBruto = (res) => {
   return linha ? String(linha).split(';')[0] : null;
 };
 
-describe('Autenticação, sessões, permissões, dispositivos, uploads e auditoria', () => {
+describe('Autenticação, sessões, permissões, acesso parlamentar, uploads e auditoria', () => {
   let app;
   let admin;
   let perfilOperador;
@@ -48,7 +48,7 @@ describe('Autenticação, sessões, permissões, dispositivos, uploads e auditor
     const me = await agent.get('/api/auth/me').set(auth(r.body.accessToken));
     expect(me.status).toBe(200);
     expect(me.body.usuario.email).toBe('admin@camara.local');
-    expect(JSON.stringify(me.body)).not.toMatch(/senha_hash|refresh_token_hash|deviceSecret/i);
+    expect(JSON.stringify(me.body)).not.toMatch(/senha_hash|refresh_token_hash/i);
     expect(me.body.contextoServidor.instituicao.nome).toBeTruthy();
 
     // Rota protegida sem token e com token adulterado
@@ -188,111 +188,75 @@ describe('Autenticação, sessões, permissões, dispositivos, uploads e auditor
     expect((await supertest(app).get('/api/relatorios/presenca').set(auth(t))).status).toBe(403);
   });
 
-  describe('dispositivos, tablets e permissões do parlamentar', () => {
+  describe('acesso parlamentar por e-mail e senha e permissões do parlamentar', () => {
     let estrutura;
     beforeAll(async () => {
       estrutura = await criarEstrutura(app, admin.token, 2);
     });
 
-    it('exige ativação por código + segredo, vincula ao parlamentar e bloqueia login de vereador sem tablet', async () => {
+    it('autentica o parlamentar diretamente por e-mail e senha, sem vínculo de aparelho', async () => {
       const t1 = estrutura.tablets[0];
-      const t2 = estrutura.tablets[1];
 
-      // Vereador não acessa área administrativa apenas com e-mail e senha
-      const semTablet = await supertest(app).post('/api/auth/login').send({ email: t1.email, senha: 'Vereador@2026' });
-      expect(semTablet.status).toBe(403);
-      expect(semTablet.body.erro.codigo).toBe('USE_O_TABLET');
+      // Credenciais corretas autenticam sem código, segredo ou identificação de dispositivo
+      const login = await supertest(app).post('/api/auth/login').send({ email: t1.email, senha: 'Vereador@2026' });
+      expect(login.status).toBe(200);
+      expect(login.body.usuario.vereador.id).toBe(t1.vereadorId);
+      expect(login.body.usuario.dispositivo).toBeUndefined();
+      expect(login.body.usuario.permissoes).toContain('tablet.usar');
+      expect(login.body.usuario.permissoes).not.toContain('dispositivos.ver');
 
-      // Segredo errado não autentica
-      const segredoErrado = await supertest(app).post('/api/auth/login').send({
-        email: t1.email, senha: 'Vereador@2026', deviceId: t1.dispositivoId, deviceSecret: 'x'.repeat(48),
-      });
-      expect([401, 403]).toContain(segredoErrado.status);
+      // Senha errada continua rejeitada
+      const errada = await supertest(app).post('/api/auth/login').send({ email: t1.email, senha: 'SenhaErrada@1' });
+      expect(errada.status).toBe(401);
+      expect(errada.body.erro.codigo).toBe('CREDENCIAIS_INVALIDAS');
 
-      // Tablet de um parlamentar não pode ser usado por outro
-      const cruzado = await supertest(app).post('/api/auth/login').send({
-        email: t2.email, senha: 'Vereador@2026', deviceId: t1.dispositivoId, deviceSecret: t1.deviceSecret,
-      });
-      expect(cruzado.status).toBe(403);
-      expect(cruzado.body.erro.codigo).toBe('DISPOSITIVO_DE_OUTRO_PARLAMENTAR');
-
-      // Código de ativação não pode ser reutilizado
-      const codigos = await q1(
-        `SELECT count(*)::int AS total FROM dispositivos
-          WHERE id = $1 AND situacao = 'ativo' AND codigo_ativacao_hash IS NULL`,
-        [t1.dispositivoId],
-      );
-      expect(codigos.total).toBe(1);
-
-      // Login de tablet válido e contexto
+      // Contexto parlamentar disponível
       const ctx = await supertest(app).get('/api/tablet/contexto').set(auth(t1.token));
       expect(ctx.status).toBe(200);
       expect(ctx.body.vereador.id).toBe(t1.vereadorId);
       expect(ctx.body).toHaveProperty('sessao');
       expect(ctx.body).toHaveProperty('servidorEm');
 
-      // Token de tablet não acessa rotas administrativas
+      // Token parlamentar não acessa rotas administrativas
       expect((await supertest(app).get('/api/auditoria').set(auth(t1.token))).status).toBe(403);
       expect((await supertest(app).get('/api/usuarios').set(auth(t1.token))).status).toBe(403);
       expect((await supertest(app).post('/api/votacoes').set(auth(t1.token)).send({})).status).toBe(403);
-      expect((await supertest(app).post('/api/dispositivos').set(auth(t1.token)).send({ nome: 'x' })).status).toBe(403);
 
-      // Endpoints de tablet exigem token de tablet (admin não é parlamentar)
+      // Endpoints parlamentares exigem usuário parlamentar (admin não é parlamentar)
       expect((await supertest(app).post('/api/votacoes/qualquer/votos').set(auth(admin.token)).send({ voto: 'sim' })).status).toBeGreaterThanOrEqual(400);
       expect((await supertest(app).get('/api/tablet/contexto').set(auth(admin.token))).status).toBe(403);
     });
 
-    it('renova sessão de tablet somente com as credenciais do dispositivo e bloqueia tablet revogado', async () => {
+    it('renova a sessão parlamentar pelo refresh token rotativo sem credenciais de aparelho', async () => {
       const t1 = estrutura.tablets[0];
       const agent = supertest.agent(app);
-      const login = await agent.post('/api/auth/login').send({
-        email: t1.email, senha: 'Vereador@2026', deviceId: t1.dispositivoId, deviceSecret: t1.deviceSecret,
-      });
+      const login = await agent.post('/api/auth/login').send({ email: t1.email, senha: 'Vereador@2026' });
       expect(login.status).toBe(200);
-      const refreshOk = await agent.post('/api/auth/refresh').send({ deviceId: t1.dispositivoId, deviceSecret: t1.deviceSecret });
+
+      const refreshOk = await agent.post('/api/auth/refresh').send({});
       expect(refreshOk.status).toBe(200);
       expect(refreshOk.body.usuario.vereador.id).toBe(t1.vereadorId);
+      expect(refreshOk.body.usuario.dispositivo).toBeUndefined();
 
-      // Sem credenciais do dispositivo o refresh falha e revoga a sessão
-      const agentSem = supertest.agent(app);
-      const login2 = await agentSem.post('/api/auth/login').send({
-        email: t1.email, senha: 'Vereador@2026', deviceId: t1.dispositivoId, deviceSecret: t1.deviceSecret,
-      });
-      expect(login2.status).toBe(200);
-      const refreshSem = await agentSem.post('/api/auth/refresh').send({});
-      expect([400, 401, 403]).toContain(refreshSem.status);
-
-      // Bloquear tablet impede novo login
-      const t2 = estrutura.tablets[1];
-      const bloq = await supertest(app).post(`/api/dispositivos/${t2.dispositivoId}/bloquear`).set(auth(admin.token)).send({ motivo: 'Teste de bloqueio remoto.' });
-      expect(bloq.status).toBe(200);
-      const loginBloqueado = await supertest(app).post('/api/auth/login').send({
-        email: t2.email, senha: 'Vereador@2026', deviceId: t2.dispositivoId, deviceSecret: t2.deviceSecret,
-      });
-      expect(loginBloqueado.status).toBeGreaterThanOrEqual(400);
-      await supertest(app).post(`/api/dispositivos/${t2.dispositivoId}/desbloquear`).set(auth(admin.token)).send({ motivo: 'Fim do teste de bloqueio.' });
+      await agent.post('/api/auth/logout').send({});
+      const refreshDepoisLogout = await agent.post('/api/auth/refresh').send({});
+      expect(refreshDepoisLogout.status).toBe(401);
     });
 
-    it('valida ativação de dispositivo pendente sem parlamentar e código expirado/inválido', async () => {
-      const pendente = await supertest(app).post('/api/dispositivos').set(auth(admin.token)).send({ nome: 'Tablet sem vínculo' });
-      expect(pendente.status).toBe(201);
-      expect(pendente.body.codigoAtivacao).toBeTruthy();
-      const ativ = await supertest(app).post('/api/dispositivos/ativar').send({
-        codigoAtivacao: pendente.body.codigoAtivacao, deviceSecret: 's'.repeat(48),
-      });
-      expect(ativ.status).toBe(409);
-      expect(ativ.body.erro.codigo).toBe('DISPOSITIVO_SEM_VEREADOR');
+    it('remove o gerenciamento de dispositivos e mantém o perfil Vereador apenas com tablet.usar', async () => {
+      expect((await supertest(app).get('/api/dispositivos').set(auth(admin.token))).status).toBe(404);
+      expect((await supertest(app).post('/api/dispositivos').set(auth(admin.token)).send({ nome: 'Tablet' })).status).toBe(404);
+      expect((await supertest(app).post('/api/dispositivos/ativar').send({ codigoAtivacao: 'AAAA-0000', deviceSecret: 'x'.repeat(48) })).status).toBe(404);
 
-      const invalido = await supertest(app).post('/api/dispositivos/ativar').send({
-        codigoAtivacao: 'AAAA-0000', deviceSecret: 's'.repeat(48),
-      });
-      expect(invalido.status).toBe(400);
-      expect(invalido.body.erro.codigo).toBe('CODIGO_INVALIDO');
+      const perfil = await supertest(app).get(`/api/perfis/${estrutura.perfilVereador.id}`).set(auth(admin.token));
+      expect(perfil.status).toBe(200);
+      expect(perfil.body.permissoes).toEqual(['tablet.usar']);
 
-      const curto = await supertest(app).post('/api/dispositivos/ativar').send({
-        codigoAtivacao: 'AAAA-0000', deviceSecret: 'curto',
-      });
-      expect(curto.status).toBe(400);
+      const permissoes = await supertest(app).get('/api/permissoes').set(auth(admin.token));
+      expect(permissoes.status).toBe(200);
+      const chaves = permissoes.body.itens.permissoes.map((x) => x.chave);
+      expect(chaves).not.toContain('dispositivos.ver');
+      expect(chaves).not.toContain('dispositivos.gerenciar');
     });
   });
 
@@ -350,10 +314,11 @@ describe('Autenticação, sessões, permissões, dispositivos, uploads e auditor
     expect(integro.body.ok).toBe(true);
     expect(integro.body.total).toBeGreaterThan(0);
 
-    // Contém eventos sensíveis de login, dispositivo e upload
+    // Contém eventos sensíveis de login e upload
     const acoes = await q("SELECT DISTINCT acao FROM auditoria ORDER BY acao");
     const nomes = acoes.map((a) => a.acao);
-    expect(nomes).toEqual(expect.arrayContaining(['auth.login_falhou', 'dispositivo.ativado', 'arquivo.foto_enviada']));
+    expect(nomes).toEqual(expect.arrayContaining(['auth.login_falhou', 'auth.login', 'arquivo.foto_enviada']));
+    expect(nomes).not.toContain('dispositivo.ativado');
 
     const original = await q1('SELECT ultimo_id, ultimo_hash, total FROM auditoria_integridade WHERE id = 1');
     try {
@@ -393,7 +358,7 @@ describe('Autenticação, sessões, permissões, dispositivos, uploads e auditor
 
     const portal = await supertest(app).get('/api/publico/portal');
     expect(portal.status).toBe(200);
-    expect(JSON.stringify(portal.body)).not.toMatch(/senha_hash|cpf_criptografado|deviceSecret/i);
+    expect(JSON.stringify(portal.body)).not.toMatch(/senha_hash|cpf_criptografado/i);
 
     // Sem permissão de configurações
     const negado = await supertest(app).put('/api/configuracoes').send({ instituicao: { nome: 'X' } });

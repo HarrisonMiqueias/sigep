@@ -225,7 +225,6 @@ export async function inscrever({ sessaoId, vereadorId, tipoDiscursoId, materiaI
         dados: { vereadorId, tipoDiscursoId, tipo: tipo.nome, materiaId: materiaId || null, tempoSolicitadoSeg: tempo, ordem: prox.proxima },
         ip: meta.ip,
         userAgent: meta.userAgent,
-        dispositivoId: user?.deviceId || null,
       },
       { transaction: t },
     );
@@ -387,7 +386,6 @@ export async function iniciarDiscurso(dados, user, meta = {}) {
         dados: { discursoId: id, vereadorId, tipoDiscursoId, tipo: tipo.nome, tempoTotalSeg: tempo, materiaId: materiaId || null, inscricaoId: inscricaoId || null },
         ip: meta.ip,
         userAgent: meta.userAgent,
-        dispositivoId: user?.deviceId || null,
       },
       { transaction: t },
     );
@@ -646,8 +644,8 @@ export async function solicitarAparte({ discursoId, tempoSeg = null }, user, met
     await auditar(
       {
         usuario: user, acao: 'aparte.solicitado', modulo: 'discursos', entidade: 'discurso_aparte', entidadeId: id,
-        sessaoId: d.sessao_id, descricao: 'Solicitação de aparte registrada pelo tablet.',
-        dados: { discursoId, vereadorId: user.vereadorId, tempoSeg: tempo }, ip: meta.ip, userAgent: meta.userAgent, dispositivoId: user.deviceId || null,
+        sessaoId: d.sessao_id, descricao: 'Solicitação de aparte registrada pelo acesso parlamentar.',
+        dados: { discursoId, vereadorId: user.vereadorId, tempoSeg: tempo }, ip: meta.ip, userAgent: meta.userAgent,
       },
       { transaction: t },
     );

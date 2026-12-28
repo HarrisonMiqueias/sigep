@@ -4,7 +4,7 @@ import { api } from '../api/client.js';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 export default function Login() {
-  const { login, autenticado, usuario } = useAuth();
+  const { login, autenticado, usuario, ehTablet } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [email, setEmail] = useState('');
@@ -24,11 +24,15 @@ export default function Login() {
   };
 
   useEffect(() => {
+    if (autenticado && ehTablet) {
+      navigate('/tablet', { replace: true });
+      return;
+    }
     if (autenticado && usuario?.permissoes?.some((p) => !p.startsWith('tablet.'))) {
       redirecionarAposLogin();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autenticado, usuario]);
+  }, [autenticado, usuario, ehTablet]);
 
   useEffect(() => {
     let ativo = true;
@@ -52,8 +56,12 @@ export default function Login() {
     }
     setEnviando(true);
     try {
-      await login({ email: email.trim(), senha });
-      redirecionarAposLogin();
+      const u = await login({ email: email.trim(), senha });
+      const parlamentar = Boolean(
+        u?.vereador && !u.superadmin && !(u.permissoes || []).some((p) => !p.startsWith('tablet.')),
+      );
+      if (parlamentar) navigate('/tablet', { replace: true });
+      else redirecionarAposLogin();
     } catch (err) {
       setErro(err.message || 'Falha no login.');
     } finally {
@@ -231,10 +239,10 @@ export default function Login() {
           >
             <i className="bi bi-tablet-landscape" style={{ fontSize: 22, color: '#0b2545', marginTop: 2 }} />
             <div style={{ fontSize: 13.5, lineHeight: 1.5 }}>
-              <strong>Tablet parlamentar</strong>
+              <strong>Acesso parlamentar</strong>
               <div style={{ color: '#66778c' }}>
-                O acesso de vereadores é feito exclusivamente pelo tablet vinculado ao parlamentar.{' '}
-                <a href="/tablet" style={{ fontWeight: 600 }}>Abrir modo tablet</a>
+                Vereadores entram com e-mail e senha parlamentar, sem vínculo de aparelho.{' '}
+                <a href="/tablet" style={{ fontWeight: 600 }}>Abrir acesso parlamentar</a>
               </div>
             </div>
           </div>

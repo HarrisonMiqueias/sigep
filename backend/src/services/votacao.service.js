@@ -545,9 +545,8 @@ export async function abrirVotacao(id, user, meta = {}) {
 export async function registrarVoto({ votacaoId, voto, votoNormalizado }, user, meta = {}) {
   const escolha = voto ?? votoNormalizado;
   if (!VOTOS_VALIDOS.includes(escolha)) throw badRequest('VOTO_INVALIDO', 'Voto inválido. Utilize sim, nao ou abstencao.');
-  if (!user?.vereadorId) throw forbidden('SOMENTE_PARLAMENTAR', 'Somente parlamentares podem votar.');
-  if (!user.deviceId || !user.dispositivo || user.dispositivo.vereador_id !== user.vereadorId) {
-    throw forbidden('VOTO_SOMENTE_TABLET', 'O voto só pode ser registrado pelo tablet parlamentar vinculado.');
+  if (!user?.vereadorId) {
+    throw forbidden('VOTO_SOMENTE_PARLAMENTAR', 'O voto só pode ser registrado por um parlamentar autenticado.');
   }
 
   const pre = await q1('SELECT * FROM votacoes WHERE id = $1', [votacaoId]);
@@ -597,9 +596,9 @@ export async function registrarVoto({ votacaoId, voto, votoNormalizado }, user, 
       await q('INSERT INTO votos_sigilosos (id, votacao_id, voto) VALUES ($1,$2,$3) RETURNING id', [uuid(), votacaoId, escolha], opts);
     } else {
       await q(
-        `INSERT INTO votacao_votos (id, votacao_id, vereador_id, voto, dispositivo_id, ip, sessao_autenticacao_id, registrado_em)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
-        [uuid(), votacaoId, user.vereadorId, escolha, user.deviceId, meta.ip || null, user.sessaoId || null, agora.toISOString()],
+        `INSERT INTO votacao_votos (id, votacao_id, vereador_id, voto, ip, sessao_autenticacao_id, registrado_em)
+         VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+        [uuid(), votacaoId, user.vereadorId, escolha, meta.ip || null, user.sessaoId || null, agora.toISOString()],
         opts,
       );
     }
@@ -621,7 +620,6 @@ export async function registrarVoto({ votacaoId, voto, votoNormalizado }, user, 
         dados: v.secreta ? { modalidade: 'nominal', secreta: true } : { vereadorId: user.vereadorId, voto: escolha, modalidade: v.modalidade },
         ip: meta.ip,
         userAgent: meta.userAgent,
-        dispositivoId: user.deviceId,
       },
       opts,
     );

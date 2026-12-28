@@ -5,7 +5,6 @@ import { validar } from '../middleware/validate.js';
 import { authenticate } from '../middleware/auth.js';
 import {
   alterarSenha,
-  cookieRefreshOpcoes,
   definirCookieRefresh,
   limparCookieRefresh,
   login,
@@ -14,45 +13,27 @@ import {
   renovarSessao,
 } from '../services/auth.service.js';
 import { obterConfig } from '../services/config.service.js';
-import { q1 } from '../config/database.js';
-import { auditar } from '../services/auditoria.service.js';
 
 const router = Router();
 
 const meta = (req) => ({ ip: req.ip || null, userAgent: req.get('user-agent') || null });
-const dispositivoInfo = () => ({
-  deviceId: process.env.NODE_ENV === 'production' && process.env.COOKIE_SECURE === 'true' ? true : undefined,
-  secure: cookieRefreshOpcoes().secure,
-  sameSite: cookieRefreshOpcoes().sameSite,
-});
 
 const loginSchema = z.object({
   email: z.string().trim().email('Informe um e-mail válido.').max(160),
   senha: z.string().min(1, 'Informe a senha.').max(200),
-  deviceId: z.string().trim().max(80).optional().nullable(),
-  deviceSecret: z.string().max(256).optional().nullable(),
 });
 
 const refreshSchema = z.object({
   refreshToken: z.string().max(512).optional().nullable(),
-  deviceId: z.string().trim().max(80).optional().nullable(),
-  deviceSecret: z.string().max(256).optional().nullable(),
 });
 
-function credenciaisTablet(req, body = {}) {
-  return {
-    deviceId: body.deviceId || req.get('x-device-id') || req.body?.deviceId || null,
-    deviceSecret: body.deviceSecret || req.get('x-device-secret') || req.body?.deviceSecret || null,
-  };
-}
-
-/** POST /api/auth/login — login administrativo ou login do tablet (com deviceId/deviceSecret). */
+/** POST /api/auth/login — login por e-mail e senha (administração ou acesso parlamentar). */
 router.post(
   '/login',
   validar(loginSchema),
   asyncHandler(async (req, res) => {
-    const { email, senha, deviceId, deviceSecret } = req.body;
-    const resultado = await login({ email, senha, deviceId, deviceSecret }, meta(req));
+    const { email, senha } = req.body;
+    const resultado = await login({ email, senha }, meta(req));
     definirCookieRefresh(res, resultado.refreshToken, resultado.refreshExpiraEm);
     res.json({
       accessToken: resultado.accessToken,
@@ -68,8 +49,7 @@ router.post(
   validar(refreshSchema),
   asyncHandler(async (req, res) => {
     const token = req.cookies?.sigep_refresh || req.body?.refreshToken || null;
-    const { deviceId, deviceSecret } = credenciaisTablet(req, req.body);
-    const resultado = await renovarSessao(token, { ...meta(req), deviceId, deviceSecret });
+    const resultado = await renovarSessao(token, meta(req));
     definirCookieRefresh(res, resultado.refreshToken, resultado.refreshExpiraEm);
     res.json({
       accessToken: resultado.accessToken,
@@ -95,7 +75,7 @@ router.get(
   '/me',
   authenticate,
   asyncHandler(async (req, res) => {
-    const usuario = await montarUsuarioAutorizado(req.user, { deviceId: req.user.deviceId });
+    const usuario = await montarUsuarioAutorizado(req.user);
     const [sistema, instituicao] = await Promise.all([
       obterConfig('sistema', { transaction: undefined }).catch(() => ({})),
       obterConfig('instituicao').catch(() => ({})),

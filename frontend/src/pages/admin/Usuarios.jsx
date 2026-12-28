@@ -200,7 +200,7 @@ export default function Usuarios() {
       <div className="pagina-titulo">
         <div>
           <h1>Usuários</h1>
-          <p>Contas de acesso ao sistema administrativo e vínculo com parlamentares para o tablet.</p>
+          <p>Contas de acesso ao sistema administrativo e vínculo com parlamentares para o acesso parlamentar.</p>
         </div>
         {podeGerenciar ? (
           <button type="button" className="btn btn-sigep" onClick={abrirNovo}><i className="bi bi-person-plus me-1" /> Novo usuário</button>
@@ -332,7 +332,7 @@ export default function Usuarios() {
                   onChange={(e) => setForm((f) => ({ ...f, senha: e.target.value }))} />
               </Campo>
             ) : null}
-            <Campo rotulo="Vereador vinculado (opcional)" className={editando ? 'col-md-6' : 'col-md-6'} dica="Usado para acesso de parlamentar pelo tablet.">
+            <Campo rotulo="Vereador vinculado (opcional)" className={editando ? 'col-md-6' : 'col-md-6'} dica="Usado para o acesso parlamentar por e-mail e senha.">
               <SelectIcone valor={form.vereadorId} aoMudar={(v) => setForm((f) => ({ ...f, vereadorId: v }))} placeholder="Nenhum"
                 opcoes={vereadores.map((v) => ({ valor: v.id, rotulo: `${v.nome_parlamentar}${v.partido_sigla ? ` — ${v.partido_sigla}` : ''}` }))} />
             </Campo>

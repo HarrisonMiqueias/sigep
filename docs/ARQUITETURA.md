@@ -8,7 +8,7 @@ O SIGEP é uma aplicação web institucional dividida em **backend** (API REST +
 +---------------------------------------------------------------+
 |  Navegador                                                    |
 |   /admin/*                    Painel administrativo           |
-|   /tablet                     Tablet do vereador              |
+|   /tablet                     Acesso parlamentar               |
 |   /painel-plenario/:sessaoId  Telão do plenário (público)     |
 |   /portal, /portal/sessoes/:id  Portal público                |
 |   /login                      Acesso da equipe                |
@@ -26,13 +26,13 @@ O SIGEP é uma aplicação web institucional dividida em **backend** (API REST +
 |  Backend Node.js 20 (Express + Socket.IO)                     |
 |   Rotas REST -> Middlewares (auth, permissão, validação Zod)  |
 |              -> Serviços de negócio -> SQL parametrizado      |
-|   Socket.IO  -> Salas por sessão/público/dispositivo/usuário  |
+|   Socket.IO  -> Salas por sessão/público/usuário              |
 |   Migrations (Umzug) + Seeds (base / demo)                    |
 +------------------+---------------------------+----------------+
                    |                           |
         +----------v----------+     +----------v----------+
         | PostgreSQL          |     | STORAGE_DIR         |
-        | 48 tabelas +        |     |  uploads/           |
+        | 47 tabelas +        |     |  uploads/           |
         | migrations/triggers |     |  logs/              |
         +---------------------+     +---------------------+
 ```
@@ -49,21 +49,21 @@ backend/src/
 │   ├── env.js       leitura/validação do ambiente (exige segredos fortes em produção)
 │   ├── database.js  Sequelize (conexão/transações) + helpers q, q1, exec (SQL parametrizado)
 │   ├── logger.js    log estruturado + logs_sistema
-│   └── permissoes.js catálogo de 55 permissões e 7 perfis padrão
+│   └── permissoes.js catálogo de 53 permissões e 7 perfis padrão
 ├── db/
 │   ├── cli.js       migrate, migrate:undo, status, seed, seed:demo, reset, setup
 │   ├── migrator.js  Umzug sobre Sequelize com tabela `migrations`
-│   ├── migrations/  001..006 (SQL versionado em JS)
+│   ├── migrations/  001..007 (SQL versionado em JS)
 │   └── seeds/       base.js (institucional) e demo.js (demonstração)
 ├── middleware/
-│   ├── auth.js      JWT, sessão de autenticação, dispositivo, exigirPermissao, exigirTablet
+│   ├── auth.js      JWT, sessão de autenticação, exigirPermissao, exigirTablet
 │   ├── validate.js  validação Zod (422)
 │   └── error.js     mapeamento de erros (AppError, Zod, PostgreSQL) + log
 ├── routes/          auth, tablet, estrutura, acesso, sessao, materia, votacao, discurso,
 │                    publico, painel, relatorios, admin, uploads
 ├── services/
 │   ├── auth.service.js       login, refresh rotativo, logout, senha, bloqueio
-│   ├── acesso.service.js     usuários, perfis, dispositivos/tablets
+│   ├── acesso.service.js     usuários, perfis e permissões
 │   ├── estrutura.service.js  partidos, legislaturas, vereadores, mesa, comissões
 │   ├── sessao.service.js     sessões, etapas, ata, estado, tela do telão
 │   ├── presenca.service.js   presença (tablet e operador), saída/retorno
@@ -73,7 +73,7 @@ backend/src/
 │   ├── votacao.calculo.js    função pura de apuração (maiorias, empate, quórum)
 │   ├── discurso.service.js   inscrições, cronômetro, pausa, apartes
 │   ├── painel.service.js     painel público e de equipe (telão)
-│   ├── relatorios.service.js 14 relatórios + exportação JSON/CSV/XLSX/PDF
+│   ├── relatorios.service.js 13 relatórios + exportação JSON/CSV/XLSX/PDF
 │   ├── uploads.service.js    validação por assinatura binária e gravação
 │   ├── auditoria.service.js  trilha encadeada + verificação de integridade
 │   ├── config.service.js     configurações institucionais e do painel
@@ -92,23 +92,21 @@ backend/src/
 
 ### 2.3 Autenticação e sessões
 
-1. `POST /api/auth/login` valida e-mail/senha (Argon2id), verifica bloqueio por tentativas, e:
-   - Para equipe: recusa usuários somente-vereador (`403 USE_O_TABLET`).
-   - Para tablet: exige `deviceId` + `deviceSecret` (HTTP ou body), dispositivo `ativo` e vinculado ao mesmo vereador do usuário.
-   - Emite **access token JWT** curto (`JWT_EXPIRA_EM`, padrão 15 min) com payload `{ sub, sid, did?, typ: 'access' }`, retornado no corpo e mantido **somente em memória** no frontend.
-   - Emite **refresh token** opaco em cookie `sigep_refresh` (`HttpOnly`, `SameSite=Strict`, `Secure` em produção, `Path=/api/auth`); apenas o hash SHA-256 fica em `sessoes_autenticacao`.
-2. `POST /api/auth/refresh` rotaciona o refresh: revoga o token anterior e emite novo par. Se um refresh já revogado for apresentado, **toda a família** (sessão) é revogada. Para tablet, exige novamente as credenciais do dispositivo; para equipe, rejeita sessão de dispositivo.
+1. `POST /api/auth/login` valida e-mail/senha (Argon2id), verifica bloqueio por tentativas e atende tanto à equipe quanto aos parlamentares, sem qualquer vínculo de aparelho:
+   - Emite **access token JWT** curto (`JWT_EXPIRA_EM`, padrão 15 min) com payload `{ sub, sid, typ: 'access' }`, retornado no corpo e mantido **somente em memória** no frontend.
+   - Emite **refresh token** opaco em cookie `sigep_refresh` (`HttpOnly`, `SameSite=Strict`, `Secure` em produção, `Path=/api/auth`); apenas o hash fica em `sessoes_autenticacao`.
+2. `POST /api/auth/refresh` rotaciona o refresh: revoga o token anterior e emite novo par. Se um refresh já revogado for apresentado, **toda a família** (sessão) é revogada.
 3. `POST /api/auth/logout` revoga a sessão e limpa o cookie.
-4. `GET /api/auth/me` devolve o usuário (com perfis, permissões efetivas, vínculo de vereador e dispositivo) e o `contextoServidor` (hora do servidor, modo demonstração, instituição).
+4. `GET /api/auth/me` devolve o usuário (com perfis, permissões efetivas e vínculo de vereador) e o `contextoServidor` (hora do servidor, modo demonstração, instituição).
 5. `POST /api/auth/alterar-senha` troca a senha e revoga as demais sessões do usuário.
 6. Rate limit específico nas rotas de autenticação; 5 falhas consecutivas bloqueiam o login por 5 minutos.
-7. No frontend, `src/api/client.js` guarda o access token apenas em memória, anexa `Authorization: Bearer` e, em 401, chama `renovarSessao()` **single-flight** (uma única renovação compartilhada entre requisições concorrentes), repetindo a requisição original. Credenciais de tablet ficam em `localStorage` separado (`sigep.tablet.credenciais`).
+7. No frontend, `src/api/client.js` guarda o access token apenas em memória, anexa `Authorization: Bearer` e, em 401, chama `renovarSessao()` **single-flight** (uma única renovação compartilhada entre requisições concorrentes), repetindo a requisição original.
 
 ### 2.4 Permissões
 
-- 55 permissões em `config/permissoes.js`, agrupadas por módulo (dashboard, vereadores, partidos, legislaturas, mesa, usuários, perfis, sessões, presença, matérias, pauta, votações, discursos, dispositivos, painel, relatórios, auditoria, configurações, arquivos, notificações, tablet).
-- 7 perfis padrão: Superadministrador (55), Administrador (54), Presidente (32), Operador do Plenário (29), Secretaria Legislativa (24), Vereador (1: `tablet.usar`), Cidadão (0).
-- `authenticate` carrega usuário, perfis e permissões **do banco a cada requisição** (alterações de perfil valem imediatamente), verifica se a sessão de autenticação está ativa/não revogada e, quando o token é de tablet, se o dispositivo continua `ativo` e vinculado ao mesmo vereador.
+- 53 permissões em `config/permissoes.js`, agrupadas por módulo (dashboard, vereadores, partidos, legislaturas, mesa, usuários, perfis, sessões, presença, matérias, pauta, votações, discursos, painel, relatórios, auditoria, configurações, arquivos, notificações, tablet).
+- 7 perfis padrão: Superadministrador (53), Administrador (52), Presidente (31), Operador do Plenário (28), Secretaria Legislativa (23), Vereador (1: `tablet.usar`), Cidadão (0).
+- `authenticate` carrega usuário, perfis e permissões **do banco a cada requisição** (alterações de perfil valem imediatamente) e verifica se a sessão de autenticação está ativa/não revogada. `exigirTablet` exige vínculo a vereador e a permissão `tablet.usar`, sem validação de aparelho.
 - `exigirPermissao(...)` aceita uma ou mais permissões (lógica OU). Superadministrador tem acesso irrestrito.
 
 ### 2.5 Votação eletrônica
@@ -143,11 +141,10 @@ backend/src/
 
 ### 2.8 Tempo real (Socket.IO)
 
-- Conexão autenticada pelo mesmo JWT de acesso (`handshake.auth.token` ou cabeçalho `Authorization`) com validação de sessão de autenticação ativa, usuário ativo e dispositivo ativo/vinculado. Sem token, a conexão é pública e só pode entrar em salas públicas.
+- Conexão autenticada pelo mesmo JWT de acesso (`handshake.auth.token` ou cabeçalho `Authorization`) com validação de sessão de autenticação ativa e usuário ativo. Sem token, a conexão é pública e só pode entrar em salas públicas.
 - Salas:
   - `publico:sessao:{sessaoId}` — telão, portal e cidadãos (apenas dados públicos);
   - `sessao:{sessaoId}` — equipe autenticada com permissão (`sessoes.ver`, `sessoes.operar`, `painel.ver` ou superadmin); tablet só entra na sessão da qual participa;
-  - `dispositivo:{dispositivoId}` — tablets;
   - `usuario:{usuarioId}` — notificações individuais;
   - `staff` — equipe;
   - `publico:global` — configurações públicas do portal.
@@ -164,7 +161,7 @@ backend/src/
 
 ### 2.10 Relatórios
 
-- 14 tipos em `CATALOGO_RELATORIOS`: `presenca`, `votacao_nominal`, `votacao_secreta`, `resultado_materia`, `pauta`, `sessoes_realizadas`, `producao_legislativa`, `vereadores`, `frequencia`, `discursos`, `apartes`, `dispositivos`, `auditoria`, `ocorrencias_logs`.
+- 13 tipos em `CATALOGO_RELATORIOS`: `presenca`, `votacao_nominal`, `votacao_secreta`, `resultado_materia`, `pauta`, `sessoes_realizadas`, `producao_legislativa`, `vereadores`, `frequencia`, `discursos`, `apartes`, `auditoria`, `ocorrencias_logs`.
 - `GET /api/relatorios/:tipo?formato=json|csv|xlsx|pdf&download=1` com filtros (`dataInicio`, `dataFim`, `sessaoId`, `legislaturaId`, `vereadorId`, `partidoId`, `situacao`, `votacaoId`, `materiaId`, `ano`, `tipoMateriaId`, `usuarioId`, `modulo`, `entidade`, `texto`, `statusPauta`).
 - Consulta em JSON exige `relatorios.ver`; qualquer exportação exige `relatorios.exportar` e é auditada em `relatorio.exportado`. `formato=json&download=1` gera anexo JSON. XLSX/PDF são gerados no backend com bibliotecas locais (sem serviço externo).
 
@@ -176,7 +173,7 @@ backend/src/
 
 ### 2.12 Auditoria
 
-- `auditoria.service.js` registra ações sensíveis em `auditoria` com `hash_anterior` e `hash` (SHA-256 sobre os campos do registro + hash anterior) formando uma cadeia. Registros incluem usuário (quando houver), ação, módulo, entidade, descrição, dados (JSON), IP, user-agent, dispositivo e sessão.
+- `auditoria.service.js` registra ações sensíveis em `auditoria` com `hash_anterior` e `hash` (SHA-256 sobre os campos do registro + hash anterior) formando uma cadeia. Registros incluem usuário (quando houver), ação, módulo, entidade, descrição, dados (JSON), IP, user-agent e sessão.
 - Checkpoints em `auditoria_integridade` (ID, total, hash) permitem verificação eficiente e detecção de truncamento/remoção.
 - Triggers PostgreSQL (`004_integridade_triggers.js`) tornam `auditoria`, `votacao_eventos`, `votacao_votos`, `votos_sigilosos`, `discurso_eventos`, `sessao_eventos`, `sessao_presenca_eventos`, `materias_tramitacoes` **append-only** (UPDATE/DELETE/TRUNCATE bloqueados com erro `55000`), protegem `votacao_resultados` e impedem exclusão/truncamento da auditoria.
 - `GET /api/auditoria/verificar` recalcula a cadeia e retorna `ok`, totais, último ID/hash e checkpoint; divergências são registradas em `logs_sistema`.
@@ -192,7 +189,7 @@ backend/src/
 ```
 frontend/src/
 ├── main.jsx, App.jsx        Bootstrap do app, rotas (React Router), providers
-├── api/client.js            Axios, token em memória, refresh single-flight, credenciais de tablet
+├── api/client.js            Axios, token em memória, refresh single-flight
 ├── contexts/
 │   ├── AuthContext.jsx      sessão, usuário, permissões, renovarSessao()
 │   └── SocketContext.jsx    Socket.IO autenticado, reconexão, assinatura de eventos
@@ -201,9 +198,9 @@ frontend/src/
 ├── pages/
 │   ├── Login.jsx, NotFound
 │   ├── admin/               Dashboard, Sessoes, OperacaoSessao, Votacoes, Discursos, Vereadores,
-│   │                        Estrutura, Materias, MateriaDetalhe, Usuarios, Perfis, Dispositivos,
+│   │                        Estrutura, Materias, MateriaDetalhe, Usuarios, Perfis,
 │   │                        Relatorios, Auditoria, Configuracoes, Notificacoes
-│   ├── tablet/Tablet.jsx    Ativação, login parlamentar, presença, votação, discursos/apartes
+│   ├── tablet/Tablet.jsx    Login parlamentar, presença, votação, discursos/apartes
 │   ├── telao/Telao.jsx      Telão do plenário (/painel-plenario/:sessaoId)
 │   └── portal/              Portal.jsx e PortalSessao.jsx
 ├── hooks/, utils/format.js
@@ -226,7 +223,7 @@ frontend/src/
 
 - Nenhum recurso em CDN: Bootstrap, Bootstrap Icons, fontes e scripts são empacotados no build.
 - Em produção, Nginx serve o build estático e faz proxy para o backend local; o PostgreSQL fica no mesmo servidor/rede local.
-- Tablets acessam via Wi-Fi local o endereço HTTPS do servidor (certificado interno ou Let's Encrypt quando houver internet). O `manifest`/código de ativação são gerados localmente.
+- Tablets e celulares parlamentares acessam via Wi-Fi local o endereço HTTPS do servidor em `/tablet` (certificado interno ou Let's Encrypt quando houver internet) e entram apenas com e-mail e senha.
 - Backups e relatórios são gerados localmente (bibliotecas empacotadas).
 
 ## 6. Decisões e limites conhecidos

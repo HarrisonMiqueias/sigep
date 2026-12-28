@@ -143,16 +143,6 @@ export const CATALOGO_RELATORIOS = [
     ],
   },
   {
-    tipo: 'dispositivos',
-    nome: 'Dispositivos autorizados',
-    descricao: 'Tablets cadastrados, situação de ativação, vínculo parlamentar e última conexão.',
-    colunas: [
-      col('nome', 'Tablet', 20), col('situacao', 'Situação', 8), col('parlamentar', 'Parlamentar', 18),
-      col('partido', 'Partido', 7), col('ativado_em', 'Ativado em', 11), col('ultima_conexao_em', 'Última conexão', 11),
-      col('ultimo_ip', 'Último IP', 11), col('versao_app', 'Versão', 7), col('descricao', 'Descrição', 18),
-    ],
-  },
-  {
     tipo: 'auditoria',
     nome: 'Trilha de auditoria',
     descricao: 'Eventos auditados com usuário, ação, módulo, IP e hash encadeado.',
@@ -526,27 +516,6 @@ async function relApartes(filtros) {
   return { linhas };
 }
 
-async function relDispositivos(filtros) {
-  const f = novoFiltro();
-  if (filtros.situacao) f.add(`d.situacao = ${f.p(filtros.situacao)}`);
-  if (filtros.partidoId) f.add(`vl.partido_id = ${f.p(filtros.partidoId)}`);
-  if (filtros.legislaturaId) f.add(`vl.legislatura_id = ${f.p(filtros.legislaturaId)}`);
-  const linhas = await q(
-    `SELECT d.nome, d.situacao, COALESCE(v.nome_parlamentar, '') AS parlamentar, COALESCE(p.sigla, '') AS partido,
-            ${dh('d.ativado_em')} AS ativado_em, ${dh('d.ultima_conexao_em')} AS ultima_conexao_em,
-            COALESCE(d.ultimo_ip, '') AS ultimo_ip, COALESCE(d.versao_app, '') AS versao_app, COALESCE(d.descricao, '') AS descricao
-       FROM dispositivos d
-       LEFT JOIN vereadores v ON v.id = d.vereador_id
-       LEFT JOIN vereadores_legislaturas vl ON vl.vereador_id = d.vereador_id AND vl.data_fim IS NULL
-       LEFT JOIN partidos p ON p.id = vl.partido_id
-      WHERE d.excluido_em IS NULL AND ${f.whereSql()}
-      ORDER BY (d.situacao = 'ativo') DESC, d.nome
-      LIMIT ${LIMITE_PADRAO}`,
-    f.params,
-  );
-  return { linhas };
-}
-
 async function relAuditoria(filtros) {
   const f = novoFiltro();
   filtrarTimestamp(f, filtros, 'a.criado_em');
@@ -612,7 +581,6 @@ const CONSULTAS = {
   frequencia: relFrequencia,
   discursos: relDiscursos,
   apartes: relApartes,
-  dispositivos: relDispositivos,
   auditoria: relAuditoria,
   ocorrencias_logs: relOcorrenciasLogs,
 };

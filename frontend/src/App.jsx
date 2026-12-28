@@ -17,7 +17,6 @@ import Materias from './pages/admin/Materias.jsx';
 import MateriaDetalhe from './pages/admin/MateriaDetalhe.jsx';
 import Votacoes from './pages/admin/Votacoes.jsx';
 import Discursos from './pages/admin/Discursos.jsx';
-import Dispositivos from './pages/admin/Dispositivos.jsx';
 import Usuarios from './pages/admin/Usuarios.jsx';
 import Perfis from './pages/admin/Perfis.jsx';
 import Auditoria from './pages/admin/Auditoria.jsx';
@@ -60,7 +59,6 @@ export default function App() {
             <Route path="estrutura" element={<Estrutura />} />
             <Route path="materias" element={<Materias />} />
             <Route path="materias/:id" element={<MateriaDetalhe />} />
-            <Route path="dispositivos" element={<Dispositivos />} />
             <Route path="usuarios" element={<Usuarios />} />
             <Route path="perfis" element={<Perfis />} />
             <Route path="relatorios" element={<Relatorios />} />

@@ -5,10 +5,7 @@ import axios from 'axios';
  * - Access token JWT fica apenas em memória (nunca em localStorage).
  * - Refresh token fica em cookie httpOnly emitido pelo backend (path /api/auth).
  * - Em 401, renova a sessão uma única vez (fila compartilhada) e repete a requisição.
- * - No tablet, as credenciais do dispositivo (deviceId/deviceSecret) são enviadas também
- *   na renovação, como exige o backend para sessões de dispositivo.
  */
-export const TABLET_STORAGE_KEY = 'sigep.tablet.credenciais';
 
 let accessToken = null;
 let aoExpirarSessao = null;
@@ -34,30 +31,6 @@ export function assinarToken(fn) {
 
 export function definirAoExpirarSessao(fn) {
   aoExpirarSessao = fn;
-}
-
-export function lerCredenciaisTablet() {
-  try {
-    const bruto = window.localStorage.getItem(TABLET_STORAGE_KEY);
-    if (!bruto) return null;
-    const dados = JSON.parse(bruto);
-    if (!dados?.deviceId || !dados?.deviceSecret) return null;
-    return dados;
-  } catch {
-    return null;
-  }
-}
-
-export function salvarCredenciaisTablet(dados) {
-  if (!dados) {
-    window.localStorage.removeItem(TABLET_STORAGE_KEY);
-    return;
-  }
-  window.localStorage.setItem(TABLET_STORAGE_KEY, JSON.stringify({
-    deviceId: dados.deviceId,
-    deviceSecret: dados.deviceSecret,
-    deviceNome: dados.deviceNome || null,
-  }));
 }
 
 // Cliente autenticado (envia Bearer quando há token em memória)
@@ -87,9 +60,7 @@ api.interceptors.request.use((config) => {
 export async function renovarSessao() {
   if (promessaRenovacao) return promessaRenovacao;
   promessaRenovacao = (async () => {
-    const creds = lerCredenciaisTablet();
-    const body = creds ? { deviceId: creds.deviceId, deviceSecret: creds.deviceSecret } : {};
-    const { data } = await apiAuth.post('/auth/refresh', body);
+    const { data } = await apiAuth.post('/auth/refresh', {});
     definirAccessToken(data.accessToken);
     return data;
   })();

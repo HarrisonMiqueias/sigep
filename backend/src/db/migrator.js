@@ -7,8 +7,9 @@ import m003 from './migrations/003_votacoes_discursos.js';
 import m004 from './migrations/004_integridade_triggers.js';
 import m005 from './migrations/005_mesa_diretora.js';
 import m006 from './migrations/006_sessao_participantes_snapshot.js';
+import m007 from './migrations/007_remover_dispositivos.js';
 
-export const MIGRACOES = [m001, m002, m003, m004, m005, m006];
+export const MIGRACOES = [m001, m002, m003, m004, m005, m006, m007];
 
 export function criarUmzug() {
   return new Umzug({

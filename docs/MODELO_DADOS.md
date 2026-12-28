@@ -1,6 +1,6 @@
 # SIGEP — Modelo de Dados
 
-Banco PostgreSQL com **48 tabelas de domínio** (+ tabela de controle de migrations). Todas as migrations são versionadas em `backend/src/db/migrations/` e aplicadas via Umzug (`npm run migrate`). Chaves primárias são UUID (`gen_random_uuid()`), com timestamps `criado_em`/`atualizado_em` quando aplicável e exclusão lógica (`excluido_em`) nas entidades cadastrais.
+Banco PostgreSQL com **47 tabelas de domínio** (+ tabela de controle de migrations). Todas as migrations são versionadas em `backend/src/db/migrations/` e aplicadas via Umzug (`npm run migrate`). Chaves primárias são UUID (`gen_random_uuid()`), com timestamps `criado_em`/`atualizado_em` quando aplicável e exclusão lógica (`excluido_em`) nas entidades cadastrais.
 
 ## 1. Convenções
 
@@ -10,7 +10,7 @@ Banco PostgreSQL com **48 tabelas de domínio** (+ tabela de controle de migrati
   - `sigep_append_only()` / `sigep_append_only_truncate()` + `trg_append_only`/`trg_append_only_truncate` bloqueiam UPDATE, DELETE e TRUNCATE (erro PostgreSQL `55000`) em: `auditoria`, `votacao_eventos`, `votacao_votos`, `votos_sigilosos`, `discurso_eventos`, `sessao_eventos`, `sessao_presenca_eventos`, `materias_tramitacoes`.
   - `sigep_proteger_resultado()` + triggers em `votacao_resultados` impedem alteração/apagamento de resultados consolidados, e `auditoria` não permite exclusão/truncamento.
 - **PII**: CPF de vereador é armazenado como hash para busca (`cpf_hash`) e cifrado com AES-256-GCM (`cpf_criptografado`, chave derivada de `PII_KEY`), exibido mascarado; o CPF completo exige `vereadores.ver_cpf` e é auditado.
-- **Senhas e segredos**: `usuarios.senha_hash` usa Argon2id; `dispositivos` guarda apenas hashes (SHA-256) do código de ativação e do segredo do dispositivo; `sessoes_autenticacao` guarda apenas hash do refresh token.
+- **Senhas e segredos**: `usuarios.senha_hash` usa Argon2id; `sessoes_autenticacao` guarda apenas hash do refresh token.
 - **Snapshots**: `sessao_participantes` guarda cópia de `nome_parlamentar`, `foto_url` e `partido_cor` no momento da sessão; `votacoes` guarda `total_membros_snapshot` e `quorum_presente_abertura`; `votacao_resultados` guarda totais, critério e hash da apuração.
 
 ## 2. Tabelas por migration
@@ -22,14 +22,13 @@ Banco PostgreSQL com **48 tabelas de domínio** (+ tabela de controle de migrati
 | Tabela | Colunas principais | Observações |
 |---|---|---|
 | `perfis` | id, nome, descricao, sistema, chave | Perfis de acesso; `sistema = true` para os perfis padrão (protegidos contra exclusão). |
-| `permissoes` | id, chave (unique), modulo, descricao | 55 permissões (`config/permissoes.js`). |
+| `permissoes` | id, chave (unique), modulo, descricao | 53 permissões (`config/permissoes.js`). |
 | `perfil_permissoes` | perfil_id, permissao_id | N:N perfil ↔ permissão. |
-| `usuarios` | id, nome, email (unique), senha_hash, ativo, deve_trocar_senha, tentativas_login, bloqueado_ate, ultimo_login_em, excluido_em | Contas da equipe e dos parlamentares (uso no tablet). |
+| `usuarios` | id, nome, email (unique), senha_hash, ativo, deve_trocar_senha, tentativas_login, bloqueado_ate, ultimo_login_em, excluido_em | Contas da equipe e dos parlamentares (acesso parlamentar). |
 | `usuario_perfis` | usuario_id, perfil_id | N:N usuário ↔ perfil. |
-| `sessoes_autenticacao` | id, usuario_id, dispositivo_id, refresh_token_hash, expira_em, revogado_em, revogado_motivo, substituido_por, criado_em, ip, user_agent | Famílias de refresh tokens; reuso revoga a sessão/família. |
-| `dispositivos` | id, nome, descricao, vereador_id (unique onde ativo), codigo_ativacao_hash, codigo_ativacao_expira_em, segredo_hash, ativado_em, situacao (`pendente`, `ativo`, `bloqueado`), ultima_conexao_em, ultimo_ip, versao_app, user_agent, excluido_em | Tablets autorizados. |
+| `sessoes_autenticacao` | id, usuario_id, refresh_token_hash, expira_em, revogado_em, revogado_motivo, substituido_por, criado_em, ip, user_agent | Famílias de refresh tokens; reuso revoga a sessão/família. |
 | `logs_sistema` | id, nivel, origem, mensagem, contexto (jsonb), criado_em | Logs técnicos e ocorrências. |
-| `auditoria` | id, criado_em, usuario_id, usuario_nome, usuario_email, perfil, acao, modulo, entidade, entidade_id, descricao, dados (jsonb), ip, user_agent, dispositivo_id, sessao_id, justificativa, hash_anterior, hash | Trilha imutável encadeada. |
+| `auditoria` | id, criado_em, usuario_id, usuario_nome, usuario_email, perfil, acao, modulo, entidade, entidade_id, descricao, dados (jsonb), ip, user_agent, dispositivo_id (legado), sessao_id, justificativa, hash_anterior, hash | Trilha imutável encadeada; `dispositivo_id` permanece apenas para validar hashes históricos e fica nulo em novos registros. |
 | `auditoria_integridade` | id, total_registros, ultimo_id, ultimo_hash, criado_em | Checkpoints de verificação. |
 | `notificacoes` | id, usuario_id, titulo, mensagem, tipo, nivel, link, dados, lida_em, criado_em | Avisos internos por usuário. |
 | `configuracoes` | chave (pk), valor (jsonb), atualizado_em | Parâmetros institucionais e regras padrão. |
@@ -53,7 +52,7 @@ Banco PostgreSQL com **48 tabelas de domínio** (+ tabela de controle de migrati
 | `sessao_secretarios` | sessao_id, vereador_id, cargo | Secretários da mesa na sessão. |
 | `sessao_participantes` | sessao_id, vereador_id, nome_parlamentar, foto_url, partido_cor, snapshot | Participantes habilitados + snapshot visual. |
 | `sessao_presencas` | id, sessao_id, vereador_id, situacao (`presente`, `ausente`, `justificado`, `licenciado`, `saida_temporaria`), registrado_por, origem, justificativa, atualizado_em | Situação atual de presença. |
-| `sessao_presenca_eventos` | id, sessao_id, vereador_id, tipo_evento, situacao_anterior, situacao_nova, origem, usuario_id, dispositivo_id, justificativa, criado_em | Histórico append-only. |
+| `sessao_presenca_eventos` | id, sessao_id, vereador_id, tipo_evento, situacao_anterior, situacao_nova, origem, usuario_id, justificativa, criado_em | Histórico append-only. |
 | `sessao_etapas` | id, sessao_id, chave, nome, ordem, iniciada_em, encerrada_em | Etapas da sessão. |
 | `sessao_ocorrencias` | id, sessao_id, tipo, descricao, registrado_por, criado_em | Ocorrências do plenário. |
 | `sessao_eventos` | id, sessao_id, tipo, descricao, dados, usuario_id, criado_em | Histórico/eventos (append-only). |
@@ -76,7 +75,7 @@ Banco PostgreSQL com **48 tabelas de domínio** (+ tabela de controle de migrati
 | `votacao_materias` | votacao_id, materia_id | N:N votação ↔ matérias (bloco). |
 | `votacao_regras` | votacao_id (pk), tipo_maioria, base_calculo, fracao_numerador, fracao_denominador, votos_minimos, permitir_abstencao, quorum_presenca, permitir_presidente, desempate, descricao | Regras configuráveis por votação. |
 | `votacao_participantes` | votacao_id, vereador_id, impedido, motivo_impedimento, votou_em | Controle de participação (inclusive secreta). |
-| `votacao_votos` | id, votacao_id, vereador_id, voto, registrado_em, dispositivo_id | Unique `(votacao_id, vereador_id)`; só votos públicos. |
+| `votacao_votos` | id, votacao_id, vereador_id, voto, registrado_em, sessao_autenticacao_id | Unique `(votacao_id, vereador_id)`; só votos públicos. |
 | `votos_sigilosos` | id, votacao_id, voto | **Sem vínculo com o votante**; append-only. |
 | `votacao_eventos` | id, votacao_id, tipo, descricao, dados, usuario_id, criado_em | Append-only. |
 | `votacao_resultados` | votacao_id (pk), resultado (`aprovada`, `rejeitada`, `empate`), sim, nao, abstencao, total_votos, base_valor, minimo, criterio, desempate_voto, resultado_manual, hash_apuracao, calculado_em | Protegida por triggers. |
@@ -112,8 +111,7 @@ Adiciona `nome_parlamentar`, `foto_url` e `partido_cor` em `sessao_participantes
 ```
 partidos 1─N vereadores_legislaturas N─1 legislaturas
 vereadores 1─N vereadores_legislaturas
-vereadores 1─1 dispositivos (ativo)
-vereadores 1─1 usuarios (vínculo opcional para tablet)
+vereadores 1─1 usuarios (vínculo opcional para acesso parlamentar)
 usuarios N─N perfis N─N permissoes
 
 tipos_sessoes 1─N sessoes
@@ -131,7 +129,7 @@ sessoes 1─N discurso_inscricoes N─1 tipos_discursos
 
 ## 4. Integridade e índices relevantes
 
-- Uniques: `usuarios.email`, `permissoes.chave`, `pautas.sessao_id`, `pauta_itens(pauta_id, materia_id)`, `votacao_votos(votacao_id, vereador_id)`, `dispositivos.vereador_id` (quando ativo), `legislaturas.numero`, entre outros definidos nas migrations.
+- Uniques: `usuarios.email`, `permissoes.chave`, `pautas.sessao_id`, `pauta_itens(pauta_id, materia_id)`, `votacao_votos(votacao_id, vereador_id)`, `legislaturas.numero`, entre outros definidos nas migrations.
 - Índices para consultas frequentes (sessão, votação, auditoria por data/entidade, notificações não lidas).
 - Triggers append-only descritos na seção 1; qualquer tentativa de adulterar eventos, votos ou auditoria falha no banco.
 - `votacao_resultados.hash_apuracao` encadeia os dados da apuração para conferência posterior.
@@ -152,22 +150,23 @@ Migrations atuais:
 
 | # | Arquivo | Conteúdo |
 |---|---|---|
-| 001 | `001_seguranca_parlamentar.js` | Acesso, segurança, dispositivos, auditoria, logs, notificações, configurações, partidos/legislaturas/vereadores. |
+| 001 | `001_seguranca_parlamentar.js` | Acesso, segurança, auditoria, logs, notificações, configurações, partidos/legislaturas/vereadores. |
 | 002 | `002_sessoes_materias_pautas.js` | Sessões, etapas, presença, ocorrências, matérias, documentos, tramitações, pautas. |
 | 003 | `003_votacoes_discursos.js` | Votações, regras, votos, sigilosos, resultados, discursos, inscrições, apartes. |
 | 004 | `004_integridade_triggers.js` | Funções e triggers de integridade (append-only, proteção de resultados, atualizado_em). |
 | 005 | `005_mesa_diretora.js` | Mesa diretora por legislatura. |
 | 006 | `006_sessao_participantes_snapshot.js` | Snapshot visual dos participantes. |
+| 007 | `007_remover_dispositivos.js` | Remove a tabela `dispositivos`, colunas legadas `dispositivo_id` (sessões, presença, votos) e permissões `dispositivos.*`; o acesso parlamentar passa a usar apenas e-mail e senha. |
 
 > O `npm run db:reset` executa `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` no banco de `DB_NAME` (ou `TEST_DB_NAME` quando `NODE_ENV=test`). Nunca aponte `TEST_DB_NAME` para o banco de produção.
 
 ## 6. Seeds
 
 - **`npm run seed` (base, institucional)** — não cria dados fictícios de sessões/votações. Aplica:
-  - 55 permissões e 7 perfis padrão com suas permissões;
+  - 53 permissões e 7 perfis padrão com suas permissões;
   - usuário administrador (`ADMIN_EMAIL`/`ADMIN_PASSWORD`, perfil Superadministrador);
   - tipos de sessão (4) com etapas, tipos de matéria e tipos de discurso (5);
   - configurações padrão (`configuracoes` e `configuracoes_painel`).
-- **`npm run seed:demo` (demonstração, separado)** — cria a instituição fictícia “Câmara Municipal de Vila Horizonte (CMVH)”, 3 partidos, 1 legislatura, 9 vereadores com usuários (`vereador1..9@camara.local`, senha `Sigep@2026`), tablets pendentes com códigos de ativação exibidos apenas na saída do comando, usuário operador (`operador@camara.local`), mesa diretora, 5 matérias e 1 sessão ordinária agendada com pauta publicada (3 itens). Pode ser aplicado apenas uma vez por banco.
+- **`npm run seed:demo` (demonstração, separado)** — cria a instituição fictícia “Câmara Municipal de Vila Horizonte (CMVH)”, 3 partidos, 1 legislatura, 9 vereadores com usuários de acesso parlamentar (`vereador1..9@camara.local`, senha `Sigep@2026`), usuário operador (`operador@camara.local`), mesa diretora, 5 matérias e 1 sessão ordinária agendada com pauta publicada (3 itens). Pode ser aplicado apenas uma vez por banco.
 
 Os dados de demonstração são fictícios e destinam-se a treinamento/homologação; em produção use apenas o seed base e cadastre os dados reais pela interface.

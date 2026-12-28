@@ -65,7 +65,6 @@ export default function Dashboard() {
         <Kpi icone="bi-calendar-event" texto="Sessões hoje" valor={dados?.sessoes?.hoje} sub={`${dados?.sessoes?.em_andamento ?? 0} em andamento · ${dados?.sessoes?.agendadas ?? 0} agendadas`} cor="#1f6feb" />
         <Kpi icone="bi-journal-text" texto="Matérias em tramitação" valor={dados?.materias?.em_tramitacao} sub={`${dados?.materias?.aguardando_votacao ?? 0} aguardando votação`} cor="#c9a227" />
         <Kpi icone="bi-check2-square" texto="Votações abertas" valor={dados?.votacoes?.abertas} sub={`${dados?.votacoes?.encerradas ?? 0} encerradas`} cor="#1c7c54" />
-        <Kpi icone="bi-tablet-landscape" texto="Tablets ativos" valor={dados?.dispositivos?.ativos} sub={`${dados?.dispositivos?.pendentes ?? 0} pendentes · ${dados?.dispositivos?.bloqueados ?? 0} bloqueados`} cor="#b54708" />
         <Kpi icone="bi-check2-circle" texto="Matérias aprovadas" valor={dados?.materias?.aprovadas} sub={`${dados?.materias?.rejeitadas ?? 0} rejeitadas`} cor="#1c7c54" />
       </div>
 

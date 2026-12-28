@@ -7,12 +7,10 @@ import { emailNormalizado, uuid, iso } from '../utils/helpers.js';
 import {
   tokenAleatorio,
   hashToken,
-  hashSegredoDispositivo,
-  iguaisSeguro,
   sha256Hex,
 } from '../utils/crypto.js';
 import { auditar } from './auditoria.service.js';
-import { carregarUsuario, temAcessoAdministrativo, pode } from '../middleware/auth.js';
+import { carregarUsuario, temAcessoAdministrativo } from '../middleware/auth.js';
 
 export const hashSenha = (senha) =>
   argon2.hash(senha, {
@@ -33,7 +31,7 @@ export async function verificarSenha(hash, senha) {
 const perfisTexto = (u) => (Array.isArray(u.perfis) ? u.perfis.join(', ') : u.perfil || null);
 
 /** Monta o objeto público do usuário autenticado (nunca inclui senha). */
-export async function montarUsuarioAutorizado(usuarioRow, { deviceId = null } = {}) {
+export async function montarUsuarioAutorizado(usuarioRow) {
   const base = {
     id: usuarioRow.id,
     nome: usuarioRow.nome,
@@ -44,7 +42,6 @@ export async function montarUsuarioAutorizado(usuarioRow, { deviceId = null } = 
     superadmin: Boolean(usuarioRow.superadmin),
     permissoes: usuarioRow.permissoes || [],
     vereador: null,
-    dispositivo: null,
   };
   if (usuarioRow.vereadorId ?? usuarioRow.vereador_id) {
     const vereadorId = usuarioRow.vereadorId ?? usuarioRow.vereador_id;
@@ -62,59 +59,32 @@ export async function montarUsuarioAutorizado(usuarioRow, { deviceId = null } = 
       [vereadorId],
     );
   }
-  if (deviceId) {
-    base.dispositivo = await q1(
-      'SELECT id, nome, situacao, vereador_id FROM dispositivos WHERE id = $1 AND excluido_em IS NULL',
-      [deviceId],
-    );
-  }
   return base;
 }
 
-export async function validarDispositivoCredenciais(deviceId, deviceSecret) {
-  if (!deviceId || !deviceSecret) {
-    throw unauthorized('DISPOSITIVO_NAO_INFORMADO', 'Identificação do tablet não informada.');
-  }
-  const dev = await q1('SELECT * FROM dispositivos WHERE id = $1 AND excluido_em IS NULL', [deviceId]);
-  if (!dev) throw unauthorized('DISPOSITIVO_INVALIDO', 'Tablet não reconhecido.');
-  if (dev.situacao === 'bloqueado') {
-    throw forbidden('DISPOSITIVO_BLOQUEADO', 'Tablet bloqueado. Procure o operador do plenário.');
-  }
-  if (dev.situacao !== 'ativo' || !dev.segredo_hash || !dev.ativado_em) {
-    throw forbidden('DISPOSITIVO_NAO_ATIVADO', 'Tablet ainda não ativado. Informe o código de ativação.');
-  }
-  if (!iguaisSeguro(dev.segredo_hash, hashSegredoDispositivo(String(deviceSecret)))) {
-    throw unauthorized('DISPOSITIVO_INVALIDO', 'Credenciais do tablet inválidas.');
-  }
-  if (!dev.vereador_id) {
-    throw forbidden('DISPOSITIVO_SEM_VEREADOR', 'Tablet sem parlamentar vinculado. Procure a administração.');
-  }
-  return dev;
-}
-
-function assinarAccessToken(usuarioId, sessaoId, deviceId = null) {
+function assinarAccessToken(usuarioId, sessaoId) {
   return jwt.sign(
-    { sub: usuarioId, sid: sessaoId, ...(deviceId ? { did: deviceId } : {}), typ: 'access' },
+    { sub: usuarioId, sid: sessaoId, typ: 'access' },
     env.jwtSecret,
     { expiresIn: env.jwtExpiresIn, issuer: 'sigep', algorithm: 'HS256' },
   );
 }
 
-async function criarSessaoAutenticacao({ usuarioId, dispositivoId, familiaId, ip, userAgent }) {
+async function criarSessaoAutenticacao({ usuarioId, familiaId, ip, userAgent }) {
   const id = uuid();
   const familia = familiaId || uuid();
   const refreshToken = tokenAleatorio(48);
   const expiraEm = new Date(Date.now() + env.refreshExpiresDays * 24 * 60 * 60 * 1000);
   await exec(
     `INSERT INTO sessoes_autenticacao
-       (id, usuario_id, dispositivo_id, familia_id, refresh_token_hash, expira_em, ip, user_agent)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-    [id, usuarioId, dispositivoId || null, familia, hashToken(refreshToken), expiraEm.toISOString(), ip || null, userAgent || null],
+       (id, usuario_id, familia_id, refresh_token_hash, expira_em, ip, user_agent)
+     VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+    [id, usuarioId, familia, hashToken(refreshToken), expiraEm.toISOString(), ip || null, userAgent || null],
   );
   return { id, familiaId: familia, refreshToken, expiraEm };
 }
 
-export async function login({ email, senha, deviceId, deviceSecret }, meta = {}) {
+export async function login({ email, senha }, meta = {}) {
   const emailNorm = emailNormalizado(email);
   const ip = meta.ip || null;
   const userAgent = meta.userAgent || null;
@@ -135,7 +105,6 @@ export async function login({ email, senha, deviceId, deviceSecret }, meta = {})
       dados: { motivo },
       ip,
       userAgent,
-      dispositivoId: deviceId || null,
     });
     throw unauthorized('CREDENCIAIS_INVALIDAS', 'E-mail ou senha inválidos.');
   };
@@ -174,31 +143,7 @@ export async function login({ email, senha, deviceId, deviceSecret }, meta = {})
   const usuario = await carregarUsuario(row.id);
   if (!usuario) throw unauthorized('CREDENCIAIS_INVALIDAS', 'E-mail ou senha inválidos.');
 
-  const modoTablet = Boolean(deviceId || deviceSecret);
-  let dispositivo = null;
-  if (modoTablet) {
-    dispositivo = await validarDispositivoCredenciais(deviceId, deviceSecret);
-    if (!usuario.vereadorId || dispositivo.vereador_id !== usuario.vereadorId) {
-      await auditar({
-        usuario,
-        acao: 'auth.login_falhou',
-        modulo: 'auth',
-        descricao: 'Login em tablet vinculado a outro parlamentar.',
-        dados: { motivo: 'dispositivo_de_outro_parlamentar', dispositivoId: dispositivo.id },
-        ip,
-        userAgent,
-      });
-      throw forbidden(
-        'DISPOSITIVO_DE_OUTRO_PARLAMENTAR',
-        'Este tablet está vinculado a outro parlamentar. O acesso foi bloqueado.',
-      );
-    }
-    if (!pode(usuario, 'tablet.usar')) {
-      throw forbidden('SEM_PERMISSAO', 'Usuário sem permissão para utilizar o tablet parlamentar.');
-    }
-  } else if (!temAcessoAdministrativo(usuario)) {
-    throw forbidden('USE_O_TABLET', 'Este usuário é parlamentar. Utilize o tablet vinculado para acessar.');
-  }
+  const modoTablet = Boolean(usuario.vereadorId && !temAcessoAdministrativo(usuario));
 
   await exec(
     `UPDATE usuarios SET tentativas_falhas = 0, bloqueado_ate = NULL, ultimo_login_em = now() WHERE id = $1`,
@@ -207,17 +152,9 @@ export async function login({ email, senha, deviceId, deviceSecret }, meta = {})
 
   const sessao = await criarSessaoAutenticacao({
     usuarioId: usuario.id,
-    dispositivoId: dispositivo?.id || null,
     ip,
     userAgent,
   });
-
-  if (dispositivo) {
-    await exec(
-      'UPDATE dispositivos SET ultima_conexao_em = now(), ultimo_ip = $1, user_agent = $2 WHERE id = $3',
-      [ip, userAgent, dispositivo.id],
-    );
-  }
 
   await auditar({
     usuario,
@@ -225,19 +162,18 @@ export async function login({ email, senha, deviceId, deviceSecret }, meta = {})
     modulo: 'auth',
     entidade: 'usuario',
     entidadeId: usuario.id,
-    descricao: modoTablet ? 'Login realizado pelo tablet parlamentar.' : 'Login realizado na administração.',
-    dados: { modo: modoTablet ? 'tablet' : 'admin', dispositivoId: dispositivo?.id || null },
+    descricao: modoTablet ? 'Login realizado no acesso parlamentar.' : 'Login realizado na administração.',
+    dados: { modo: modoTablet ? 'parlamentar' : 'admin' },
     ip,
     userAgent,
-    dispositivoId: dispositivo?.id || null,
   });
 
-  const accessToken = assinarAccessToken(usuario.id, sessao.id, dispositivo?.id || null);
+  const accessToken = assinarAccessToken(usuario.id, sessao.id);
   return {
     accessToken,
     refreshToken: sessao.refreshToken,
     refreshExpiraEm: sessao.expiraEm.toISOString(),
-    usuario: await montarUsuarioAutorizado(usuario, { deviceId: dispositivo?.id || null }),
+    usuario: await montarUsuarioAutorizado(usuario),
   };
 }
 
@@ -273,34 +209,12 @@ export async function renovarSessao(refreshToken, meta = {}) {
   if (!usuario) throw unauthorized('REFRESH_INVALIDO', 'Usuário não encontrado.');
   if (!usuario.ativo) throw forbidden('USUARIO_INATIVO', 'Usuário desativado.');
 
-  let dispositivo = null;
-  if (sessao.dispositivo_id) {
-    try {
-      dispositivo = await validarDispositivoCredenciais(meta.deviceId, meta.deviceSecret);
-    } catch (e) {
-      await exec(
-        `UPDATE sessoes_autenticacao SET revogado_em = now(), motivo_revogacao = 'dispositivo_invalidado' WHERE id = $1 AND revogado_em IS NULL`,
-        [sessao.id],
-      );
-      throw e;
-    }
-    if (dispositivo.id !== sessao.dispositivo_id) {
-      throw unauthorized('DISPOSITIVO_INVALIDO', 'Tablet diferente do utilizado no login.');
-    }
-    if (dispositivo.vereador_id !== usuario.vereadorId) {
-      throw forbidden('DISPOSITIVO_DE_OUTRO_PARLAMENTAR', 'Tablet não vinculado ao parlamentar desta sessão.');
-    }
-  } else if (!temAcessoAdministrativo(usuario)) {
-    throw forbidden('USE_O_TABLET', 'Utilize o tablet vinculado para acessar.');
-  }
-
   // Rotação atômica do refresh token
   const novaSessao = await sequelize.transaction(async (t) => {
     const atual = await q1('SELECT * FROM sessoes_autenticacao WHERE id = $1 FOR UPDATE', [sessao.id], { transaction: t });
     if (!atual || atual.revogado_em) throw unauthorized('REFRESH_INVALIDO', 'Sessão de renovação inválida.');
     const nova = await criarSessaoAutenticacao({
       usuarioId: usuario.id,
-      dispositivoId: dispositivo?.id || null,
       familiaId: atual.familia_id,
       ip: meta.ip || null,
       userAgent: meta.userAgent || null,
@@ -313,19 +227,12 @@ export async function renovarSessao(refreshToken, meta = {}) {
     return nova;
   });
 
-  if (dispositivo) {
-    await exec('UPDATE dispositivos SET ultima_conexao_em = now(), ultimo_ip = $1 WHERE id = $2', [
-      meta.ip || null,
-      dispositivo.id,
-    ]);
-  }
-
-  const accessToken = assinarAccessToken(usuario.id, novaSessao.id, dispositivo?.id || null);
+  const accessToken = assinarAccessToken(usuario.id, novaSessao.id);
   return {
     accessToken,
     refreshToken: novaSessao.refreshToken,
     refreshExpiraEm: novaSessao.expiraEm.toISOString(),
-    usuario: await montarUsuarioAutorizado(usuario, { deviceId: dispositivo?.id || null }),
+    usuario: await montarUsuarioAutorizado(usuario),
   };
 }
 
@@ -349,7 +256,6 @@ export async function logout(refreshToken, meta = {}) {
     descricao: 'Logout realizado.',
     ip: meta.ip || null,
     userAgent: meta.userAgent || null,
-    dispositivoId: sessao.dispositivo_id || null,
   });
   return { encerrado: true };
 }

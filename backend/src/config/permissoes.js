@@ -62,9 +62,7 @@ export const CATALOGO_PERMISSOES = [
   ['discursos.gerenciar', 'discursos', 'Gerenciar inscrições e ordem de fala'],
   ['discursos.operar', 'discursos', 'Iniciar, pausar, retomar, acrescer tempo e encerrar discursos'],
 
-  // Dispositivos e painel
-  ['dispositivos.ver', 'dispositivos', 'Consultar tablets e dispositivos'],
-  ['dispositivos.gerenciar', 'dispositivos', 'Cadastrar, autorizar, bloquear e desvincular dispositivos'],
+  // Painel
   ['painel.ver', 'painel', 'Acessar o painel de controle do telão'],
   ['painel.configurar', 'painel', 'Personalizar a identidade visual do telão'],
 
@@ -133,7 +131,6 @@ export const PERFIS_PADRAO = [
       'discursos.ver',
       'discursos.gerenciar',
       'discursos.operar',
-      'dispositivos.ver',
       'painel.ver',
       'relatorios.ver',
       'relatorios.exportar',
@@ -172,7 +169,6 @@ export const PERFIS_PADRAO = [
       'discursos.ver',
       'discursos.gerenciar',
       'discursos.operar',
-      'dispositivos.ver',
       'painel.ver',
       'relatorios.ver',
       'relatorios.exportar',
@@ -203,7 +199,6 @@ export const PERFIS_PADRAO = [
       'pauta.publicar',
       'votacoes.ver',
       'discursos.ver',
-      'dispositivos.ver',
       'painel.ver',
       'relatorios.ver',
       'relatorios.exportar',
@@ -213,7 +208,7 @@ export const PERFIS_PADRAO = [
   },
   {
     nome: 'Vereador',
-    descricao: 'Acesso individual pelo tablet parlamentar: presença, pauta, voto e palavra.',
+    descricao: 'Acesso parlamentar individual: presença, pauta, voto e palavra.',
     sistema: true,
     permissoes: ['tablet.usar'],
   },

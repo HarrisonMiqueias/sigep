@@ -35,20 +35,19 @@ auditoria encadeada por hash — com regras de negócio e dados reais no Postgre
 | **Dashboard** | Indicadores reais (sessões, presença, votações, matérias), gráficos com Recharts, notificações. |
 | **Sessões e etapas** | Agendamento, início (mesmo sem quórum), etapa corrente, suspensão/retomada, cancelamento, encerramento e ata automática editável. |
 | **Presença e quórum** | Check-in pelo tablet, saída temporária/retorno, ações excepcionais do operador com justificativa obrigatória e auditoria; quórum de abertura e de deliberação configuráveis. |
-| **Tablets dos parlamentares** | Ativação por código + segredo do dispositivo (hash no servidor), login parlamentar bloqueado no painel administrativo, presença, votação, pedido de aparte e inscrição para falar. |
+| **Acesso parlamentar** | Login por e-mail e senha diretamente em `/tablet`, sem vínculo de aparelho; presença, votação, pedido de aparte e inscrição para falar. |
 | **Votações** | Nominal (pública), secreta, simbólica (resultado declarado), em bloco, 1º/2º turno com dependência da origem, impedimentos, abstenções. Regras configuráveis: maioria simples/absoluta/qualificada (fração)/quórum específico, base de cálculo (membros, presentes, aptos), desempate (rejeita, aprova, voto do Presidente), quórum específico de presença, tempo limite com encerramento automático, cancelamento só sem votos. |
 | **Discursos e apartes** | Fila de inscrições, tipos de pronunciamento, cronômetro oficial no servidor (pausa/retomada, ± tempo), alertas de 60s/30s, solicitação e resposta a apartes com pausa automática da fala. |
 | **Telão do plenário** | Rota pública `/painel-plenario/:sessaoId`, telas automáticas (votação → resultado → discurso → pauta) ou fixadas pela equipe, atualização em tempo real via Socket.IO, recuperação de estado ao reconectar. |
 | **Portal público** | `/portal` com sessão ao vivo, próximas sessões, realizadas e detalhe público da sessão com presença, pauta, resultados e textos. |
 | **Matérias e pauta** | Protocolo, autores, tramitações, documentos (upload validado), pauta com ordenação, publicação e itens vinculados à sessão. |
 | **Estrutura legislativa** | Partidos, legislaturas, vereadores com vínculos (partido, vaga, situação), mesa diretora, comissões, tipos de sessão/matéria/discurso. |
-| **Acesso** | Usuários, perfis e 55 permissões verificadas no backend; senha Argon2id; troca obrigatória de senha; bloqueio temporário após 5 falhas. |
-| **Dispositivos** | Cadastro de tablets, vínculo ao parlamentar, código de ativação de uso único (válido por 7 dias), bloqueio/desbloqueio, desvínculo, regeneração de código; histórico de ativação e última conexão. |
-| **Auditoria** | Trilha imutável (triggers append-only) encadeada por hash SHA-256, com verificação de integridade e checkpoint; registros de todos os eventos sensíveis (login, sessão, presença, voto, discurso, apuração, relatórios, dispositivos, configurações). |
-| **Relatórios** | 14 relatórios oficiais em JSON (tela), CSV, XLSX e PDF, com filtros; exportações auditadas; votação secreta nunca expõe voto individual. |
+| **Acesso** | Usuários, perfis e 53 permissões verificadas no backend; senha Argon2id; troca obrigatória de senha; bloqueio temporário após 5 falhas. |
+| **Auditoria** | Trilha imutável (triggers append-only) encadeada por hash SHA-256, com verificação de integridade e checkpoint; registros de todos os eventos sensíveis (login, sessão, presença, voto, discurso, apuração, relatórios, configurações). |
+| **Relatórios** | 13 relatórios oficiais em JSON (tela), CSV, XLSX e PDF, com filtros; exportações auditadas; votação secreta nunca expõe voto individual. |
 | **Configurações** | Identidade institucional, quórum, padrões de votação e discurso, segurança, aparência do telão/portal (cores, layout, tempo de resultado, ligar/desligar telas automáticas). |
 | **Notificações** | Avisos internos por usuário (novo aparte, sessão, votação etc.), com leitura individual ou em massa. |
-| **Tempo real** | Socket.IO com salas separadas: pública (dados públicos da sessão), equipe (dados completos), usuário e dispositivo. Reconexão com ressincronização e recuperação do telão. |
+| **Tempo real** | Socket.IO com salas separadas: pública (dados públicos da sessão), equipe (dados completos) e usuário. Reconexão com ressincronização e recuperação do telão. |
 
 ---
 
@@ -58,7 +57,7 @@ auditoria encadeada por hash — com regras de negócio e dados reais no Postgre
 Navegador (React + Vite)
   ├─ /                  Redireciona para /login (acesso restrito)
   ├─ /admin/*          Painel administrativo (Admin, Operador, Presidente, Secretaria...)
-  ├─ /tablet           Tablet do vereador (Tablet / Android/Chrome)
+  ├─ /tablet           Acesso parlamentar por e-mail e senha (tablet/celular)
   ├─ /painel-plenario/:sessaoId   Telão (rota pública)
   └─ /portal           Portal público
         │  HTTPS (Bearer em memória; cookie httpOnly de refresh)
@@ -66,7 +65,7 @@ Navegador (React + Vite)
 Nginx (TLS, SPA estática, proxy /api, /uploads, /socket.io)
         ▼
 Node.js 20 + Express + Socket.IO  (regras de negócio, validações, autorização)
-        ├─ PostgreSQL (48 tabelas + migrations; triggers append-only; auditoria hash)
+        ├─ PostgreSQL (47 tabelas + migrations; triggers append-only; auditoria hash)
         └─ STORAGE_DIR (uploads/ e logs/)
 ```
 
@@ -104,7 +103,7 @@ Mais detalhes: [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
 │   └── .env.example         modelo de produção (copie para .env e ajuste)
 ├── frontend/                React + Vite
 │   ├── src/
-│   │   ├── api/client.js    Axios + renovação single-flight + credenciais do tablet
+│   │   ├── api/client.js    Axios + renovação single-flight do token
 │   │   ├── contexts/        AuthContext, SocketContext
 │   │   ├── components/      Layout, UI, GestaoVotacoes, GestaoDiscursos
 │   │   ├── pages/           admin, tablet, telao, portal, Login
@@ -176,8 +175,7 @@ O seed demonstrativo é **separado** do seed base e só roda após o seed base:
 cd backend && npm run seed:demo
 ```
 
-Ele cria: 3 partidos, 1 legislatura, 9 vereadores com usuários e tablets (códigos de ativação
-exibidos apenas na saída do comando), mesa diretora, 5 matérias e 1 sessão ordinária agendada com
+Ele cria: 3 partidos, 1 legislatura, 9 vereadores com usuários parlamentares (login direto por e-mail e senha, sem vínculo de aparelhos), mesa diretora, 5 matérias e 1 sessão ordinária agendada com
 pauta publicada (3 itens). Senha dos usuários demo: `Sigep@2026`.
 
 Credenciais principais:
@@ -186,12 +184,9 @@ Credenciais principais:
 |---|---|---|
 | Administrador | `admin@camara.local` | senha definida em `ADMIN_PASSWORD` (ex.: `Sigep@2026`) |
 | Operador do Plenário | `operador@camara.local` | `Sigep@2026` |
-| Vereadores | `vereador1@camara.local` … `vereador9@camara.local` | `Sigep@2026`; acesso somente pelo tablet |
+| Vereadores | `vereador1@camara.local` … `vereador9@camara.local` | `Sigep@2026`; acesso parlamentar em `/tablet` |
 
-**Ativar um tablet**: no painel, em *Dispositivos*, use “Vincular parlamentar”/“Gerar novo código”
-ou consulte os códigos emitidos pelo `seed:demo`; depois abra `/tablet` no dispositivo (ou em uma
-janela anônima/outro perfil do navegador), informe o código e entre com e-mail/senha do vereador.
-O código de ativação e o segredo do dispositivo são armazenados apenas como hash.
+**Acesso parlamentar**: abra `/tablet` no dispositivo (ou em uma janela anônima) e entre com o e-mail e a senha do parlamentar. Não há código de ativação, segredo ou vínculo de aparelho.
 
 Roteiro de operação: [`docs/OPERACAO.md`](docs/OPERACAO.md).
 
@@ -221,12 +216,12 @@ cd backend && npm test
 ```
 
 Cobertura atual: **7 arquivos, 54 testes** — autenticação/sessões/permissões/CSRF de cookie,
-dispositivos e tablets, presença e quórum, abertura/encerramento de votação, votos duplicados e
+acesso parlamentar, presença e quórum, abertura/encerramento de votação, votos duplicados e
 concorrência (9 tablets simultâneos), apuração (simples, absoluta, qualificada, quórum específico,
 abstenções, impedimentos, empates e desempate), votação secreta (sigilo no banco/API/painel/auditoria),
 simbólica, em bloco, 2º turno, timer e encerramento automático, cancelamento, recuperação após
 reinício, Socket.IO (salas, tempo real, reconexão e recuperação do telão), auditoria (cadeia de
-hashes, adulteração e checkpoint), uploads validados por assinatura e relatórios (14 tipos,
+hashes, adulteração e checkpoint), uploads validados por assinatura e relatórios (13 tipos,
 JSON/CSV/XLSX/PDF).
 
 Build do frontend:
@@ -244,7 +239,7 @@ Detalhes e convenções: [`docs/TESTES.md`](docs/TESTES.md).
 - [`docs/MODELO_DADOS.md`](docs/MODELO_DADOS.md) — tabelas, relacionamentos, triggers, migrations e seeds.
 - [`docs/API.md`](docs/API.md) — autenticação, convenções, endpoints REST, eventos Socket.IO e erros.
 - [`docs/INSTALACAO.md`](docs/INSTALACAO.md) — desenvolvimento e produção (PostgreSQL, systemd, Nginx, HTTPS).
-- [`docs/OPERACAO.md`](docs/OPERACAO.md) — operação diária, ativação de tablets, votações, discursos, telão, relatórios.
+- [`docs/OPERACAO.md`](docs/OPERACAO.md) — operação diária, acesso parlamentar, votações, discursos, telão, relatórios.
 - [`docs/SEGURANCA.md`](docs/SEGURANCA.md) — controles implementados e recomendações.
 - [`docs/BACKUP.md`](docs/BACKUP.md) — backup, restauração e recuperação de desastre.
 - [`docs/TESTES.md`](docs/TESTES.md) — suíte automatizada, cenários e roteiro de validação manual.
@@ -280,14 +275,14 @@ demonstrativo aplicado no start. O passo a passo e as limitações do plano grat
 
 - Senhas com **Argon2id** (parâmetros OWASP; reduzidos apenas em testes); bloqueio de 5 tentativas por 5 minutos.
 - **JWT de acesso** (15 min) mantido apenas em memória; **refresh rotativo** em cookie `HttpOnly` + `SameSite=Strict` + `Secure` (produção), `Path=/api/auth`, com hash no banco e detecção de reuso (revoga a família).
-- Separação de papéis: usuário vereador **não acessa** o painel administrativo (`USE_O_TABLET`); tablet exige dispositivo ativo e credenciais do dispositivo.
+- Separação de papéis: usuário exclusivamente parlamentar **não acessa** o painel administrativo; as rotas parlamentares exigem vínculo com vereador e a permissão `tablet.usar`.
 - **CSRF**: o token de acesso não trafega em cookie e vai em `Authorization`; o cookie de refresh é restrito a `/api/auth`, `SameSite=Strict`, e a API aceita apenas origens da lista CORS.
 - **XSS**: React escapa por padrão; CSP via Helmet (`script-src 'self'`), sem HTML cru; uploads servidos com `X-Content-Type-Options: nosniff` e CSP restritiva.
 - **SQLi**: consultas parametrizadas (`$1`, `$2`…) em todos os serviços; nenhuma concatenação de entrada do usuário.
 - **Uploads**: validação por assinatura binária (PNG/JPEG/WebP/PDF), limites de 3 MB (fotos) e 15 MB (documentos), nomes UUID.
 - **Integridade**: trilha de auditoria com `hash_anterior` + `hash` SHA-256 e checkpoint; triggers que bloqueiam UPDATE/DELETE em tabelas de eventos/votos/matérias e protegem resultados; votação secreta em tabela separada sem vínculo com o votante.
 - **PII**: CPF armazenado com hash para busca + criptografia autenticada (AES-256-GCM derivada de `PII_KEY`) e exibido mascarado; endpoint de CPF completo exige permissão específica.
-- **Segredos**: `JWT_SECRET` (48 bytes hex) e `PII_KEY` (32 bytes hex) obrigatórios em produção; código de ativação e segredo de dispositivo somente em hash.
+- **Segredos**: `JWT_SECRET` (48 bytes hex) e `PII_KEY` (32 bytes hex) obrigatórios em produção; refresh tokens armazenados somente em hash.
 
 Checklist e recomendações (TLS, firewall, backup, rotação de segredos): [`docs/SEGURANCA.md`](docs/SEGURANCA.md).
 

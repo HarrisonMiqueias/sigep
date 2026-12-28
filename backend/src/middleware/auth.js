@@ -36,7 +36,7 @@ export async function carregarUsuario(id, opts = {}) {
 
 export const pode = (user, chave) => Boolean(user && (user.superadmin || (user.permissoes || []).includes(chave)));
 
-/** Middleware de autenticação: valida JWT, sessão, usuário e vínculo do dispositivo. */
+/** Middleware de autenticação: valida JWT, sessão e usuário. */
 export async function authenticate(req, res, next) {
   try {
     const header = req.get('authorization') || '';
@@ -67,20 +67,6 @@ export async function authenticate(req, res, next) {
     if (!usuario) throw unauthorized('USUARIO_INVALIDO', 'Usuário não encontrado ou removido.');
     if (!usuario.ativo) throw forbidden('USUARIO_INATIVO', 'Usuário desativado. Procure a administração.');
 
-    let dispositivo = null;
-    if (payload.did) {
-      if (sessao.dispositivo_id !== payload.did) {
-        throw unauthorized('DISPOSITIVO_INVALIDO', 'Vínculo do dispositivo não confere com a sessão.');
-      }
-      dispositivo = await q1('SELECT * FROM dispositivos WHERE id = $1 AND excluido_em IS NULL', [payload.did]);
-      if (!dispositivo || dispositivo.situacao !== 'ativo') {
-        throw forbidden('DISPOSITIVO_BLOQUEADO', 'Tablet bloqueado ou inativo. Procure o operador do plenário.');
-      }
-      if (!usuario.vereadorId || dispositivo.vereador_id !== usuario.vereadorId) {
-        throw forbidden('DISPOSITIVO_NAO_VINCULADO', 'Este tablet não está vinculado ao parlamentar autenticado.');
-      }
-    }
-
     req.user = {
       id: usuario.id,
       nome: usuario.nome,
@@ -92,8 +78,6 @@ export async function authenticate(req, res, next) {
       superadmin: usuario.superadmin,
       permissoes: usuario.permissoes,
       sessaoId: sessao.id,
-      deviceId: payload.did || null,
-      dispositivo,
       ip: req.ip || req.socket?.remoteAddress || null,
       userAgent: req.get('user-agent') || null,
     };
@@ -114,17 +98,14 @@ export function exigirPermissao(...chaves) {
   };
 }
 
-/** Exige sessão de tablet válida (JWT com dispositivo + vereador vinculados). */
+/** Exige usuário parlamentar autenticado com permissão de acesso parlamentar. */
 export function exigirTablet(req, res, next) {
   if (!req.user) return next(unauthorized('NAO_AUTENTICADO', 'Autenticação obrigatória.'));
-  if (!req.user.deviceId || !req.user.dispositivo) {
-    return next(forbidden('SESSAO_TABLET_OBRIGATORIA', 'Esta operação exige um tablet ativado e autenticado.'));
-  }
-  if (!req.user.vereadorId || req.user.dispositivo.vereador_id !== req.user.vereadorId) {
-    return next(forbidden('DISPOSITIVO_NAO_VINCULADO', 'Tablet sem vínculo válido com parlamentar.'));
+  if (!req.user.vereadorId) {
+    return next(forbidden('ACESSO_PARLAMENTAR_OBRIGATORIO', 'Esta operação exige um usuário parlamentar autenticado.'));
   }
   if (!pode(req.user, 'tablet.usar')) {
-    return next(forbidden('SEM_PERMISSAO', 'Perfil sem permissão para uso do tablet parlamentar.'));
+    return next(forbidden('SEM_PERMISSAO', 'Perfil sem permissão para uso do acesso parlamentar.'));
   }
   return next();
 }

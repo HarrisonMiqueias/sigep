@@ -59,15 +59,10 @@ export function gerarCpf(base = 1) {
   return `${n}${d1}${d2}`;
 }
 
-export function segredoDispositivo(seed = 'tablet') {
-  const base = `sigep-${seed}-device-secret-`.padEnd(48, 'x');
-  return base.slice(0, 56);
-}
-
 /**
  * Cria a estrutura parlamentar mínima para os testes:
- * partido, legislatura, N vereadores com vínculo, usuários com perfil Vereador,
- * tablets ativados e sessões de login dos tablets.
+ * partido, legislatura, N vereadores com vínculo, usuários com perfil Vereador
+ * e sessões de login do acesso parlamentar.
  */
 export async function criarEstrutura(app, adminToken, n = 9) {
   const partido = await supertest(app)
@@ -136,25 +131,11 @@ export async function criarEstrutura(app, adminToken, n = 9) {
     if (u.status !== 201) throw new Error(`criar usuário ${i + 1}: ${u.status} ${JSON.stringify(u.body)}`);
     const usuarioId = u.body.id;
 
-    const d = await supertest(app)
-      .post('/api/dispositivos')
-      .set(auth(adminToken))
-      .send({ nome: `Tablet de Teste ${i + 1}`, vereadorId, descricao: 'Tablet da suíte automatizada.' });
-    if (d.status !== 201) throw new Error(`criar dispositivo ${i + 1}: ${d.status} ${JSON.stringify(d.body)}`);
-    const codigoAtivacao = d.body.codigoAtivacao;
-    const dispositivoId = d.body.dispositivo.id;
-    const deviceSecret = segredoDispositivo(i + 1);
-
-    const ativ = await supertest(app)
-      .post('/api/dispositivos/ativar')
-      .send({ codigoAtivacao, deviceSecret });
-    if (ativ.status !== 200) throw new Error(`ativar dispositivo ${i + 1}: ${ativ.status} ${JSON.stringify(ativ.body)}`);
-
     const agent = supertest.agent(app);
     const login = await agent
       .post('/api/auth/login')
-      .send({ email, senha: SENHA_VEReador, deviceId: dispositivoId, deviceSecret });
-    if (login.status !== 200) throw new Error(`login tablet ${i + 1}: ${login.status} ${JSON.stringify(login.body)}`);
+      .send({ email, senha: SENHA_VEReador });
+    if (login.status !== 200) throw new Error(`login parlamentar ${i + 1}: ${login.status} ${JSON.stringify(login.body)}`);
 
     tablets.push({
       indice: i,
@@ -163,8 +144,6 @@ export async function criarEstrutura(app, adminToken, n = 9) {
       nome: nomeParlamentar,
       email,
       cpf,
-      dispositivoId,
-      deviceSecret,
       agent,
       token: login.body.accessToken,
       refreshToken: extrairCookieRefresh(login),

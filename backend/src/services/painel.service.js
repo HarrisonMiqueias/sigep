@@ -394,7 +394,7 @@ export async function obterPortalHome() {
 export async function obterDashboard() {
   const hoje = new Intl.DateTimeFormat('en-CA', { timeZone: env.timezone }).format(new Date());
   const ano = Number(hoje.slice(0, 4));
-  const [vereadores, sessoes, materias, votacoes, dispositivos, proximas, ultimasVotacoes, porPartido, porSituacaoMateria] =
+  const [vereadores, sessoes, materias, votacoes, proximas, ultimasVotacoes, porPartido, porSituacaoMateria] =
     await Promise.all([
       q1(
         `SELECT count(*) FILTER (WHERE situacao = 'ativo')::int AS ativos,
@@ -426,12 +426,6 @@ export async function obterDashboard() {
                 count(*) FILTER (WHERE status = 'encerrada')::int AS encerradas,
                 count(*) FILTER (WHERE status = 'preparada')::int AS preparadas
            FROM votacoes`,
-      ),
-      q1(
-        `SELECT count(*) FILTER (WHERE situacao = 'ativo')::int AS ativos,
-                count(*) FILTER (WHERE situacao = 'pendente')::int AS pendentes,
-                count(*) FILTER (WHERE situacao = 'bloqueado')::int AS bloqueados
-           FROM dispositivos WHERE excluido_em IS NULL`,
       ),
       q(
         `SELECT s.id, s.numero, s.ano, s.titulo, s.data, s.horario_previsto, s.local, s.situacao,
@@ -468,7 +462,6 @@ export async function obterDashboard() {
     sessoes,
     materias,
     votacoes,
-    dispositivos,
     proximasSessoes: proximas,
     ultimasVotacoes,
     vereadoresPorPartido: porPartido,

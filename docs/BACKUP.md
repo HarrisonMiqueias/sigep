@@ -101,7 +101,7 @@ rsync -a --delete /var/backups/sigep/ backup@nas.local:/sigep/
    sudo systemctl start sigep-backend
    /opt/sigep/scripts/healthcheck.sh --env /etc/sigep/sigep.env
    ```
-   Valide: login administrativo, telão, portal, tablets (dispositivos ativos continuam válidos se o backup for posterior à ativação), relatório e **verificação de integridade da auditoria** (`/admin/auditoria` → Verificar integridade).
+   Valide: login administrativo, login parlamentar em `/tablet`, telão, portal, relatório e **verificação de integridade da auditoria** (`/admin/auditoria` → Verificar integridade).
 5. Se necessário, remova backups antigos preservados em `STORAGE_DIR.pre-restore-*` após confirmar o sucesso.
 
 ### Restaurar em outro servidor (recuperação de desastre)
@@ -111,7 +111,7 @@ rsync -a --delete /var/backups/sigep/ backup@nas.local:/sigep/
 3. Crie o banco vazio (`CREATE DATABASE sigep OWNER sigep;`).
 4. Rode `scripts/restore.sh <pacote> --env /etc/sigep/sigep.env` (o pacote já contém schema, dados, triggers e a tabela `migrations`).
 5. Suba o backend, configure Nginx/TLS e valide conforme o passo 4 acima.
-6. Reconfigure os tablets apenas se o endereço do servidor mudar (o `deviceId`/segredo permanecem válidos).
+6. Reconfigure os aparelhos apenas se o endereço do servidor mudar; o acesso parlamentar continua sendo feito com e-mail e senha, sem vínculo de dispositivo.
 
 ## 6. Recuperação de falhas parciais
 
@@ -119,7 +119,7 @@ rsync -a --delete /var/backups/sigep/ backup@nas.local:/sigep/
 |---|---|
 | Queda do backend | `systemctl restart sigep-backend`; clientes (telão/portal/tablets/painel) reconectam e ressincronizam o estado pelo PostgreSQL. |
 | Queda do PostgreSQL | Inicie o serviço do PostgreSQL; o backend reconecta via pool; verifique `/api/health` e `healthcheck.sh`. |
-| Queda de rede dos tablets/telão | Sem ação: refresh/reconexão automáticos e recuperação de estado via API. |
+| Queda de rede dos aparelhos/telão | Sem ação: refresh/reconexão automáticos e recuperação de estado via API. |
 | Corrupção/erro de operação no banco | Restaure o último backup consistente (seção 5) e reaplique apenas o que for possível auditar. |
 | Perda de arquivos de upload | Restaure `--storage-only` do último backup; registros de documentos apontam para arquivos em `STORAGE_DIR/uploads`. |
 | Disco cheio | `healthcheck.sh` alerta ≥ 95%; libere espaço (logs antigos, backups já copiados) e verifique retenção. |

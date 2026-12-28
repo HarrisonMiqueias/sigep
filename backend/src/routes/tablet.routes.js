@@ -34,7 +34,7 @@ router.get('/contexto', asyncHandler(async (req, res) => {
     return res.json({
       vereador: {
         id: vereadorId,
-        nomeParlamentar: req.user.dispositivo?.vereador_id === vereadorId ? req.user.nome : req.user.nome,
+        nomeParlamentar: req.user.nome,
       },
       sessao: null,
       presenca: null,
@@ -98,8 +98,6 @@ router.get('/contexto', asyncHandler(async (req, res) => {
     vereador: {
       id: req.user.vereadorId,
       nome: req.user.nome,
-      nomeParlamentar: req.user.dispositivo?.nome_parlamentar || null,
-      dispositivoId: req.user.deviceId,
     },
     sessao: {
       id: sessao.id, numero: sessao.numero, ano: sessao.ano, titulo: sessao.titulo, data: sessao.data,

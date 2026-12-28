@@ -16,15 +16,15 @@ Base: `${APP_URL}/api` (em desenvolvimento `http://localhost:4000/api`, com prox
 
 | Método | Rota | Acesso | Descrição |
 |---|---|---|---|
-| POST | `/login` | público (rate limit) | Body `{ email, senha, deviceId?, deviceSecret? }`. Equipe: sem dispositivo. Tablet: exige `deviceId`+`deviceSecret` (ou headers `X-Device-Id`/`X-Device-Secret`). Retorna `{ accessToken, refreshExpiraEm, usuario }` e define cookie `sigep_refresh` (`HttpOnly; SameSite=Strict; Path=/api/auth`). `usuario` = `{ id, nome, email, ativo, deveTrocarSenha, perfis, superadmin, permissoes, vereador, dispositivo }`; `dispositivo` = `{ id, nome, situacao, vereador_id }` ou `null`. Erros: `USE_O_TABLET` (403 usuário só-vereador no login de equipe), `DISPOSITIVO_NAO_INFORMADO`, `DISPOSITIVO_INVALIDO`, `DISPOSITIVO_BLOQUEADO`, `DISPOSITIVO_NAO_ATIVADO`, `DISPOSITIVO_SEM_VEREADOR`, `CREDENCIAIS_INVALIDAS` (401), bloqueio temporário após 5 falhas (429/423 conforme mensagem). |
-| POST | `/refresh` | cookie `sigep_refresh` | Rotaciona o refresh e emite novo access token. Tablet: exige `deviceId`/`deviceSecret` no body ou headers. Retorna `{ accessToken, refreshExpiraEm }` (e dados do usuário quando aplicável). Reuso de refresh revogado → 401 e revoga a família. |
+| POST | `/login` | público (rate limit) | Body `{ email, senha }`. Serve tanto à equipe administrativa quanto aos parlamentares, sem qualquer vínculo de aparelho. Retorna `{ accessToken, refreshExpiraEm, usuario }` e define cookie `sigep_refresh` (`HttpOnly; SameSite=Strict; Path=/api/auth`). `usuario` = `{ id, nome, email, ativo, deveTrocarSenha, perfis, superadmin, permissoes, vereador }`. Erros: `CREDENCIAIS_INVALIDAS` (401), bloqueio temporário após 5 falhas. |
+| POST | `/refresh` | cookie `sigep_refresh` | Rotaciona o refresh e emite novo access token para qualquer usuário autenticado. Retorna `{ accessToken, refreshExpiraEm, usuario }`. Reuso de refresh revogado → 401 e revoga a família. |
 | POST | `/logout` | `●auth` | Revoga a sessão atual e limpa o cookie. |
 | GET | `/me` | `●auth` | Retorna `{ usuario, contextoServidor: { servidorEm, modoDemonstracao, instituicao: { nome, sigla } } }`. |
 | POST | `/alterar-senha` | `●auth` | Body `{ senhaAtual, novaSenha }` (política de senha forte). Revoga as demais sessões do usuário. |
 
-## 3. Tablets — `/api/tablet` (JWT de dispositivo + permissão `tablet.usar`)
+## 3. Acesso parlamentar — `/api/tablet` (usuário parlamentar + permissão `tablet.usar`)
 
-Todas exigem `exigirTablet` (token emitido com `did` e dispositivo ativo vinculado ao vereador).
+Todas exigem `exigirTablet`: usuário autenticado com vínculo a vereador e permissão `tablet.usar`, sem exigência de aparelho ou código de ativação.
 
 | Método | Rota | Descrição |
 |---|---|---|
@@ -36,21 +36,10 @@ Todas exigem `exigirTablet` (token emitido com `did` e dispositivo ativo vincula
 | POST | `/discursos/:id/apartes` | Solicita aparte no discurso em curso. |
 | POST | `/discursos/apartes/:id/responder` | Responde a solicitação de aparte recebida (quando aplicável). |
 
-## 4. Dispositivos e acesso administrativo (rotas em `/api`)
+## 4. Acesso administrativo (rotas em `/api`)
 
 | Método | Rota | Permissão | Descrição |
 |---|---|---|---|
-| POST | `/dispositivos/ativar` | público | Ativa um tablet pendente. Body `{ codigoAtivacao, deviceSecret, versaoApp? }` (`deviceSecret` 32–256 caracteres). Retorna `{ deviceId, dispositivo }`. Erros: `CODIGO_OBRIGATORIO`, `SEGREDO_INVALIDO`, `CODIGO_INVALIDO`, `CODIGO_EXPIRADO`, `DISPOSITIVO_SEM_VEREADOR`. |
-| GET | `/dispositivos` | `dispositivos.ver`/`dispositivos.gerenciar`/`sessoes.operar` | Lista `{ itens }` com `tem_codigo_pendente`. |
-| GET | `/dispositivos/:id` | `dispositivos.ver`/`dispositivos.gerenciar` | Detalhe. |
-| POST | `/dispositivos` | `dispositivos.gerenciar` | Cria tablet pendente. Retorna `{ dispositivo, codigoAtivacao }`. |
-| PUT | `/dispositivos/:id` | `dispositivos.gerenciar` | Edita dados do tablet. |
-| POST | `/dispositivos/:id/vincular` | `dispositivos.gerenciar` | Body `{ vereadorId }`. Vincula (ou revincula) tablet pendente e gera novo código. Retorna `{ dispositivo, codigoAtivacao }`. Erros: `DISVINCULE_PRIMEIRO`, `VEREADOR_OBRIGATORIO`, `VEREADOR_JA_POSSUI_DISPOSITIVO`. |
-| POST | `/dispositivos/:id/regenerar-codigo` | `dispositivos.gerenciar` | Gera novo código para tablet pendente **com vereador vinculado**. Retorna `{ dispositivo, codigoAtivacao }`. Erros: `DISPOSITIVO_JA_ATIVADO`, `SEM_VEREADOR` (é necessário vincular antes). |
-| POST | `/dispositivos/:id/bloquear` | `dispositivos.gerenciar` | Bloqueia tablet ativo e revoga suas sessões. |
-| POST | `/dispositivos/:id/desbloquear` | `dispositivos.gerenciar` | Desbloqueia tablet. |
-| POST | `/dispositivos/:id/desvincular` | `dispositivos.gerenciar` | Desvincula o parlamentar, revoga sessões e deixa o tablet pendente sem código. |
-| DELETE | `/dispositivos/:id` | `dispositivos.gerenciar` | Exclui logicamente. |
 | GET | `/permissoes` | `●auth` | Catálogo de permissões `{ itens }`. |
 | GET | `/perfis` | `perfis.ver`/`usuarios.ver` | Lista perfis com permissões e contagem de usuários. |
 | GET | `/perfis/:id` | `perfis.ver`/`usuarios.ver` | Detalhe do perfil com permissões. |
@@ -64,7 +53,6 @@ Todas exigem `exigirTablet` (token emitido com `did` e dispositivo ativo vincula
 | POST | `/usuarios/:id/redefinir-senha` | `usuarios.gerenciar` | Redefine senha (gera senha temporária ou define nova) e revoga sessões. |
 | DELETE | `/usuarios/:id` | `usuarios.gerenciar` | Exclui/inativa usuário. |
 
-> Os códigos de ativação e segredos nunca são retornados em listagens; apenas o hash é armazenado. O código é exibido uma única vez na resposta da criação/vínculo/regeneração.
 
 ## 5. Estrutura parlamentar (em `/api`)
 
@@ -184,10 +172,10 @@ Os arquivos ficam em `STORAGE_DIR/uploads` (nomes UUID) e são servidos em `/upl
 
 | Método | Rota | Permissão | Descrição |
 |---|---|---|---|
-| GET | `/catalogo` | `relatorios.ver` | `{ itens: [{ tipo, nome, descricao, ... }] }` — 14 relatórios. |
+| GET | `/catalogo` | `relatorios.ver` | `{ itens: [{ tipo, nome, descricao, ... }] }` — 13 relatórios. |
 | GET | `/:tipo` | `relatorios.ver` | Query: `formato=json\|csv\|xlsx\|pdf` (padrão `json`), `download=1` e filtros (`dataInicio`, `dataFim`, `sessaoId`, `legislaturaId`, `vereadorId`, `partidoId`, `situacao`, `votacaoId`, `materiaId`, `ano`, `tipoMateriaId`, `usuarioId`, `modulo`, `entidade`, `texto`, `statusPauta`). JSON retorna `{ tipo, nome, descricao, titulo, geradoEm, periodo, filtros, instituicao, colunas, linhas, totalLinhas, resumo? }`. Exportações (CSV/XLSX/PDF/JSON download) exigem `relatorios.exportar`, retornam o arquivo com `Content-Disposition` e são auditadas (`relatorio.exportado`). |
 
-Tipos disponíveis: `presenca`, `votacao_nominal`, `votacao_secreta`, `resultado_materia`, `pauta`, `sessoes_realizadas`, `producao_legislativa`, `vereadores`, `frequencia`, `discursos`, `apartes`, `dispositivos`, `auditoria`, `ocorrencias_logs`.
+Tipos disponíveis: `presenca`, `votacao_nominal`, `votacao_secreta`, `resultado_materia`, `pauta`, `sessoes_realizadas`, `producao_legislativa`, `vereadores`, `frequencia`, `discursos`, `apartes`, `auditoria`, `ocorrencias_logs`.
 
 ## 13. Painel e portal (público)
 
@@ -219,8 +207,7 @@ Tipos disponíveis: `presenca`, `votacao_nominal`, `votacao_secreta`, `resultado
 | `CREDENCIAIS_INVALIDAS` | 401 | E-mail/senha inválidos. |
 | `NAO_AUTENTICADO` / `TOKEN_INVALIDO` / `SESSAO_EXPIRADA` | 401 | Token ausente, inválido ou sessão revogada. |
 | `SEM_PERMISSAO` | 403 | Perfil sem a permissão exigida. |
-| `USE_O_TABLET` | 403 | Usuário parlamentar deve usar o tablet. |
-| `DISPOSITIVO_*` | 400/403/409 | Problemas de dispositivo (não informado, inválido, bloqueado, não ativado, sem vereador). |
+| `ACESSO_PARLAMENTAR_OBRIGATORIO` | 403 | Rota parlamentar exige usuário vinculado a um vereador. |
 | `NAO_ENCONTRADO` / `*_NAO_ENCONTRADO` | 404 | Recurso inexistente. |
 | `*_INVALIDO` / `*_OBRIGATORIO` | 400 | Validação de negócio. |
 | `ERRO_VALIDACAO` | 422 | Falha de schema Zod (detalhes por campo). |
@@ -228,8 +215,6 @@ Tipos disponíveis: `presenca`, `votacao_nominal`, `votacao_secreta`, `resultado
 | `VOTACAO_SIMBOLICA_SEM_VOTO` | 409 | Tentativa de votar em votação simbólica. |
 | `SIMBOLICA_NAO_SECRETA` | 400 | Votação simbólica marcada como secreta. |
 | `SEM_QUORUM_DELIBERACAO` / `SEM_QUORUM_ESPECIFICO` | 409 | Quórum insuficiente para abrir a votação. |
-| `SEM_VEREADOR` | 409 | Regenerar código sem parlamentar vinculado. |
-| `DISPOSITIVO_JA_ATIVADO` | 409 | Regenerar código de tablet já ativado. |
 | `ARQUIVO_NAO_PERMITIDO` / `MIMETYPE_NAO_PERMITIDO` / `ARQUIVO_MUITO_GRANDE` | 400/413 | Upload rejeitado. |
 | `TELA_INVALIDA` | 400 | Tela de telão fora da lista permitida. |
 | `MUITAS_REQUISICOES` | 429 | Rate limit. |

@@ -41,7 +41,7 @@ router.get('/auditoria', authenticate, exigirPermissao('auditoria.ver'), asyncHa
     q1(`SELECT count(*)::int AS total FROM auditoria a ${w}`, params),
     q(
       `SELECT a.id, a.criado_em, a.usuario_id, a.usuario_nome, a.usuario_email, a.perfil, a.acao, a.modulo, a.entidade,
-              a.entidade_id, a.descricao, a.dados, a.ip, a.user_agent, a.dispositivo_id, a.sessao_id, a.justificativa,
+              a.entidade_id, a.descricao, a.dados, a.ip, a.user_agent, a.sessao_id, a.justificativa,
               a.hash_anterior, a.hash
          FROM auditoria a ${w} ORDER BY a.id DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, pag.limite, pag.offset],

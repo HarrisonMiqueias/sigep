@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import { Server } from 'socket.io';
-import { q1, exec } from '../config/database.js';
+import { q1 } from '../config/database.js';
 import env from '../config/env.js';
 import { logger } from '../config/logger.js';
 import { carregarUsuario, temAcessoAdministrativo, pode } from '../middleware/auth.js';
@@ -12,7 +12,6 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const salaPublica = (id) => `publico:sessao:${id}`;
 const salaStaff = (id) => `sessao:${id}`;
 const salaUsuario = (id) => `usuario:${id}`;
-const salaDispositivo = (id) => `dispositivo:${id}`;
 
 function extrairToken(socket) {
   const authToken = socket.handshake.auth?.token;
@@ -22,7 +21,7 @@ function extrairToken(socket) {
   return null;
 }
 
-/** Valida o JWT do socket com as mesmas garantias do REST (sessão ativa, usuário, dispositivo). */
+/** Valida o JWT do socket com as mesmas garantias do REST (sessão ativa e usuário). */
 async function autenticarSocket(socket) {
   const token = extrairToken(socket);
   if (!token) return null;
@@ -38,13 +37,8 @@ async function autenticarSocket(socket) {
   const usuario = await carregarUsuario(payload.sub);
   if (!usuario || !usuario.ativo) return null;
 
-  let dispositivo = null;
-  if (payload.did) {
-    if (sessao.dispositivo_id !== payload.did) return null;
-    dispositivo = await q1('SELECT * FROM dispositivos WHERE id = $1 AND excluido_em IS NULL', [payload.did]);
-    if (!dispositivo || dispositivo.situacao !== 'ativo') return null;
-    if (!usuario.vereadorId || dispositivo.vereador_id !== usuario.vereadorId) return null;
-  }
+  const temAcessoAdmin = temAcessoAdministrativo(usuario);
+  const modoParlamentar = Boolean(!temAcessoAdmin && usuario.vereadorId && pode(usuario, 'tablet.usar'));
 
   return {
     usuario: {
@@ -55,19 +49,18 @@ async function autenticarSocket(socket) {
       superadmin: usuario.superadmin,
       permissoes: usuario.permissoes,
       vereadorId: usuario.vereadorId,
-      temAcessoAdmin: temAcessoAdministrativo(usuario),
+      temAcessoAdmin,
+      modoParlamentar,
     },
     sessaoAutenticacaoId: sessao.id,
-    deviceId: payload.did || null,
-    dispositivo,
   };
 }
 
 async function podeEntrarSessaoStaff(ctx, sessaoId) {
   if (!ctx) return false;
   const { usuario } = ctx;
-  if (ctx.deviceId) {
-    // Tablet parlamentar só acompanha sessão da qual participa
+  if (!usuario.temAcessoAdmin) {
+    // Acesso parlamentar só acompanha sessão da qual participa
     if (!usuario.vereadorId) return false;
     const part = await q1('SELECT 1 AS ok FROM sessao_participantes WHERE sessao_id = $1 AND vereador_id = $2', [
       sessaoId,
@@ -116,7 +109,7 @@ export function configurarSocket(httpServer) {
       socketId: socket.id,
       autenticado: Boolean(ctx),
       usuario: ctx
-        ? { id: ctx.usuario.id, nome: ctx.usuario.nome, vereadorId: ctx.usuario.vereadorId, tablet: Boolean(ctx.deviceId) }
+        ? { id: ctx.usuario.id, nome: ctx.usuario.nome, vereadorId: ctx.usuario.vereadorId, tablet: ctx.usuario.modoParlamentar }
         : null,
       servidorEm: new Date().toISOString(),
       versao: '1.0.0',
@@ -133,15 +126,6 @@ export function configurarSocket(httpServer) {
       if (ctx.usuario.temAcessoAdmin) {
         socket.join('staff');
         socket.data.salas.add('staff');
-      }
-      if (ctx.deviceId) {
-        socket.join(salaDispositivo(ctx.deviceId));
-        socket.data.salas.add(salaDispositivo(ctx.deviceId));
-        // Atualiza presença de conexão do tablet (melhor esforço)
-        exec('UPDATE dispositivos SET ultima_conexao_em = now(), ultimo_ip = $1 WHERE id = $2', [
-          socket.handshake.address || null,
-          ctx.deviceId,
-        ]).catch(() => {});
       }
     }
 
@@ -185,7 +169,7 @@ export function configurarSocket(httpServer) {
         const permitido = await podeEntrarSessaoStaff(ctx, sessaoId);
         if (!permitido) return ack?.({ ok: false, erro: 'SEM_PERMISSAO' });
         entrarSala(salaStaff(sessaoId));
-        if (!ctx.deviceId) {
+        if (ctx.usuario.temAcessoAdmin) {
           const estado = await montarEstadoSessaoStaff(sessaoId);
           if (estado) socket.emit('sessao:estado', estado);
         }
@@ -213,12 +197,8 @@ export function configurarSocket(httpServer) {
       else socket.emit('pong', resposta);
     });
 
-    socket.on('disconnect', (motivo) => {
+    socket.on('disconnect', () => {
       socket.data.salas?.clear();
-      if (ctx?.deviceId) {
-        // Registro leve de desconexão do tablet para diagnóstico
-        logger.debug('Tablet desconectado', { dispositivoId: ctx.deviceId, motivo });
-      }
     });
   });
 

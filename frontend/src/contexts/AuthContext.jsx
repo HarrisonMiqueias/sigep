@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  api, apiAuth, definirAccessToken, definirAoExpirarSessao, lerCredenciaisTablet,
-  mensagemErro, renovarSessao, salvarCredenciaisTablet,
+  api, apiAuth, definirAccessToken, definirAoExpirarSessao,
+  mensagemErro, renovarSessao,
 } from '../api/client.js';
 
 const AuthContext = createContext(null);
@@ -59,24 +59,16 @@ export function AuthProvider({ children }) {
     return () => { montado.current = false; };
   }, [carregarMe]);
 
-  const login = useCallback(async ({ email, senha, deviceId = null, deviceSecret = null, tablet = false }) => {
+  const login = useCallback(async ({ email, senha }) => {
     setErroSessao(null);
-    const payload = { email, senha };
-    if (deviceId && deviceSecret) {
-      payload.deviceId = deviceId;
-      payload.deviceSecret = deviceSecret;
-    }
     let data;
     try {
-      const resp = await apiAuth.post('/auth/login', payload);
+      const resp = await apiAuth.post('/auth/login', { email, senha });
       data = resp.data;
     } catch (e) {
       throw new Error(mensagemErro(e, 'Não foi possível entrar.'));
     }
     definirAccessToken(data.accessToken);
-    if (tablet && deviceId && deviceSecret) {
-      salvarCredenciaisTablet({ deviceId, deviceSecret, deviceNome: data.usuario?.dispositivo?.nome });
-    }
     try {
       await carregarMe(data.accessToken);
     } catch {
@@ -109,20 +101,26 @@ export function AuthProvider({ children }) {
     return chaves.flat().some((c) => lista.includes(c));
   }, [usuario]);
 
-  const valor = useMemo(() => ({
-    usuario,
-    contexto,
-    carregando,
-    autenticado: Boolean(usuario),
-    erroSessao,
-    limparErroSessao: () => setErroSessao(null),
-    login,
-    sair,
-    atualizarUsuario,
-    temPermissao,
-    ehTablet: Boolean(usuario?.dispositivo?.id || usuario?.dispositivo),
-    ehAdmin: Boolean(usuario && (usuario.superadmin || (usuario.permissoes || []).some((p) => !p.startsWith('tablet.')))),
-  }), [usuario, contexto, carregando, erroSessao, login, sair, atualizarUsuario, temPermissao]);
+  const valor = useMemo(() => {
+    const ehAdmin = Boolean(usuario && (usuario.superadmin || (usuario.permissoes || []).some((p) => !p.startsWith('tablet.'))));
+    const ehTablet = Boolean(
+      usuario && !ehAdmin && usuario.vereador && (usuario.permissoes || []).includes('tablet.usar'),
+    );
+    return {
+      usuario,
+      contexto,
+      carregando,
+      autenticado: Boolean(usuario),
+      erroSessao,
+      limparErroSessao: () => setErroSessao(null),
+      login,
+      sair,
+      atualizarUsuario,
+      temPermissao,
+      ehTablet,
+      ehAdmin,
+    };
+  }, [usuario, contexto, carregando, erroSessao, login, sair, atualizarUsuario, temPermissao]);
 
   return <AuthContext.Provider value={valor}>{children}</AuthContext.Provider>;
 }

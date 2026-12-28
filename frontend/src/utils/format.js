@@ -68,12 +68,6 @@ export const ROTULOS = {
     justificado: 'Justificado',
     licenciado: 'Licenciado',
   },
-  dispositivoSituacao: {
-    pendente: 'Pendente de ativação',
-    ativo: 'Ativo',
-    bloqueado: 'Bloqueado',
-    inativo: 'Inativo',
-  },
   pautaStatus: {
     rascunho: 'Rascunho',
     publicada: 'Publicada',
@@ -272,20 +266,6 @@ export function detalhesPorCampo(erro) {
     }
   }
   return mapa;
-}
-
-// Gera um segredo aleatório forte (>= 48 caracteres) para ativação do tablet no cliente.
-export function gerarSegredoDispositivo(tamanho = 48) {
-  const alfabeto = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-  const bytes = new Uint8Array(tamanho);
-  if (window.crypto?.getRandomValues) {
-    window.crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < tamanho; i++) bytes[i] = Math.floor(Math.random() * 256);
-  }
-  let saida = '';
-  for (let i = 0; i < tamanho; i++) saida += alfabeto[bytes[i] % alfabeto.length];
-  return saida;
 }
 
 export function extrairMensagemArquivo(aceita) {

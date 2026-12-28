@@ -5,11 +5,9 @@ import { authenticate, exigirPermissao } from '../middleware/auth.js';
 import {
   catalogoPermissoes, listarPerfis, obterPerfil, criarPerfil, atualizarPerfil, excluirPerfil,
   listarUsuarios, obterUsuario, criarUsuario, atualizarUsuario, redefinirSenha, excluirUsuario,
-  listarDispositivos, obterDispositivo, criarDispositivo, atualizarDispositivo, vincularDispositivo,
-  regenerarCodigoAtivacao, bloquearDispositivo, desbloquearDispositivo, desvincularDispositivo,
-  excluirDispositivo, ativarDispositivo,
 } from '../services/acesso.service.js';
 import { notFound, badRequest } from '../utils/errors.js';
+
 
 const router = Router();
 const meta = (req) => ({ ip: req.ip || null, userAgent: req.get('user-agent') || null });
@@ -73,52 +71,6 @@ router.post('/usuarios/:id/redefinir-senha', authenticate, exigirPermissao('usua
 }));
 router.delete('/usuarios/:id', authenticate, exigirPermissao('usuarios.gerenciar'), asyncHandler(async (req, res) => {
   res.json(await excluirUsuario(idParam(req), req.user, meta(req)));
-}));
-
-/* -------------------------------- DISPOSITIVOS ------------------------------ */
-// Ativação pública do tablet: consome código de ativação + segredo gerado no cliente
-router.post('/dispositivos/ativar', asyncHandler(async (req, res) => {
-  const { codigoAtivacao: codigo, deviceSecret, versaoApp } = req.body || {};
-  const resultado = await ativarDispositivo({ codigoAtivacao: codigo, deviceSecret }, { ...meta(req), versaoApp });
-  res.json(resultado);
-}));
-
-router.get('/dispositivos', authenticate, exigirPermissao('dispositivos.ver', 'dispositivos.gerenciar', 'sessoes.operar'), asyncHandler(async (req, res) => {
-  res.json({
-    itens: await listarDispositivos({
-      situacao: texto(req.query.situacao) || undefined,
-      texto: texto(req.query.texto) || undefined,
-    }),
-  });
-}));
-router.get('/dispositivos/:id', authenticate, exigirPermissao('dispositivos.ver', 'dispositivos.gerenciar'), asyncHandler(async (req, res) => {
-  const d = await obterDispositivo(idParam(req));
-  if (!d) throw notFound('DISPOSITIVO_NAO_ENCONTRADO', 'Dispositivo não encontrado.');
-  res.json(d);
-}));
-router.post('/dispositivos', authenticate, exigirPermissao('dispositivos.gerenciar'), asyncHandler(async (req, res) => {
-  res.status(201).json(await criarDispositivo(req.body, req.user, meta(req)));
-}));
-router.put('/dispositivos/:id', authenticate, exigirPermissao('dispositivos.gerenciar'), asyncHandler(async (req, res) => {
-  res.json(await atualizarDispositivo(idParam(req), req.body, req.user, meta(req)));
-}));
-router.post('/dispositivos/:id/vincular', authenticate, exigirPermissao('dispositivos.gerenciar'), asyncHandler(async (req, res) => {
-  res.json(await vincularDispositivo(idParam(req), req.body, req.user, meta(req)));
-}));
-router.post('/dispositivos/:id/regenerar-codigo', authenticate, exigirPermissao('dispositivos.gerenciar'), asyncHandler(async (req, res) => {
-  res.json(await regenerarCodigoAtivacao(idParam(req), req.user, meta(req)));
-}));
-router.post('/dispositivos/:id/bloquear', authenticate, exigirPermissao('dispositivos.gerenciar'), asyncHandler(async (req, res) => {
-  res.json(await bloquearDispositivo(idParam(req), req.user, meta(req)));
-}));
-router.post('/dispositivos/:id/desbloquear', authenticate, exigirPermissao('dispositivos.gerenciar'), asyncHandler(async (req, res) => {
-  res.json(await desbloquearDispositivo(idParam(req), req.user, meta(req)));
-}));
-router.post('/dispositivos/:id/desvincular', authenticate, exigirPermissao('dispositivos.gerenciar'), asyncHandler(async (req, res) => {
-  res.json(await desvincularDispositivo(idParam(req), req.user, meta(req)));
-}));
-router.delete('/dispositivos/:id', authenticate, exigirPermissao('dispositivos.gerenciar'), asyncHandler(async (req, res) => {
-  res.json(await excluirDispositivo(idParam(req), req.user, meta(req)));
 }));
 
 export default router;

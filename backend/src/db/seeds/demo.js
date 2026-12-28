@@ -3,7 +3,7 @@ import env from '../../config/env.js';
 import { hashSenha } from '../../services/auth.service.js';
 import { auditar } from '../../services/auditoria.service.js';
 import { salvarConfiguracoes, obterConfig } from '../../services/config.service.js';
-import { criptografar, hashCpf, hashCodigoAtivacao, codigoAtivacao } from '../../utils/crypto.js';
+import { criptografar, hashCpf } from '../../utils/crypto.js';
 import { emailNormalizado, uuid } from '../../utils/helpers.js';
 
 export const DEMO_SENHA = 'Sigep@2026';
@@ -81,12 +81,10 @@ export async function executarSeedDemo() {
       opts,
     );
 
-    // ---------- Vereadores, vínculos, usuários e tablets ----------
+    // ---------- Vereadores, vínculos e usuários ----------
     const senhaDemoHash = await hashSenha(DEMO_SENHA);
     const vereadores = [];
-    const tablets = [];
     const periodo = `${ano}-01-01`;
-    const expiraCodigo = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
     for (let i = 0; i < VEREADORES_DEMO.length; i++) {
       const [nomeCompleto, nomeParlamentar] = VEREADORES_DEMO[i];
@@ -114,15 +112,7 @@ export async function executarSeedDemo() {
       );
       await exec('INSERT INTO usuario_perfis (usuario_id, perfil_id) VALUES ($1,$2)', [u.id, perfilVereador.id], opts);
 
-      const codigo = codigoAtivacao();
-      const dev = await q1(
-        `INSERT INTO dispositivos (nome, descricao, vereador_id, codigo_ativacao_hash, codigo_ativacao_expira_em, situacao)
-         VALUES ($1,$2,$3,$4,$5,'pendente') RETURNING id`,
-        [`Tablet ${String(i + 1).padStart(2, '0')} — ${nomeParlamentar}`, 'Tablet parlamentar de demonstração', v.id, hashCodigoAtivacao(codigo), expiraCodigo],
-        opts,
-      );
-      vereadores.push({ id: v.id, nome: nomeParlamentar, email, usuarioId: u.id, dispositivoId: dev.id, partido: partido.sigla });
-      tablets.push({ dispositivoId: dev.id, nome: `Tablet ${String(i + 1).padStart(2, '0')} — ${nomeParlamentar}`, vereador: nomeParlamentar, email, codigoAtivacao: codigo });
+      vereadores.push({ id: v.id, nome: nomeParlamentar, email, usuarioId: u.id, partido: partido.sigla });
     }
 
     // ---------- Mesa diretora ----------
@@ -291,7 +281,7 @@ export async function executarSeedDemo() {
         acao: 'sistema.seed_demo',
         modulo: 'sistema',
         entidade: 'banco',
-        descricao: 'Dados de demonstração carregados (partidos, vereadores, tablets, matérias e sessão).',
+        descricao: 'Dados de demonstração carregados (partidos, vereadores, matérias e sessão).',
         dados: { legislaturaId: legislatura.id, sessaoId: sessao.id, vereadores: vereadores.length, materias: 5 },
       },
       opts,
@@ -305,7 +295,6 @@ export async function executarSeedDemo() {
       operadorEmail: 'operador@camara.local',
       senhaDemo: DEMO_SENHA,
       emailsVereadores: vereadores.map((v) => v.email),
-      tablets,
     };
   });
 
