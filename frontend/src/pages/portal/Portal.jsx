@@ -22,13 +22,7 @@ export function CabecalhoPortal({ instituicao, titulo, subtitulo, children }) {
             {subtitulo ? <div className="small" style={{ color: 'rgba(255,255,255,.75)' }}>{subtitulo}</div> : null}
           </div>
         </div>
-        {children || (
-          <nav className="portal-nav" aria-label="Navegação do portal">
-            <a href="/portal">Início</a>
-            {inst.modoDemonstracao ? <span className="etiqueta etiqueta-alerta align-self-center">Ambiente de demonstração</span> : null}
-            <Link to="/login">Acesso restrito</Link>
-          </nav>
-        )}
+        {children}
       </div>
     </header>
   );
