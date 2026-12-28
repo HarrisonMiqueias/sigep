@@ -139,7 +139,7 @@ export default function Login() {
                 : 'Servidor indisponível no momento'}
           </div>
           <div style={{ marginTop: 8, lineHeight: 1.5 }}>
-            Acesso administrativo restrito. Todos os acessos são registrados em auditoria.
+            Acesso restrito. Todos os acessos são registrados em auditoria.
           </div>
         </div>
       </div>
@@ -147,10 +147,10 @@ export default function Login() {
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '30px 24px' }}>
         <div style={{ width: '100%', maxWidth: 400 }}>
           <div style={{ marginBottom: 26 }}>
-            <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 1, color: '#0b6b4f' }}>ACESSO RESTRITO</div>
-            <h2 style={{ fontSize: 26, fontWeight: 800, margin: '8px 0 6px' }}>Entrar no painel administrativo</h2>
+            <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: 1, color: '#0b6b4f' }}>ACESSO AO SISTEMA</div>
+            <h2 style={{ fontSize: 26, fontWeight: 800, margin: '8px 0 6px' }}>Entrar no sistema</h2>
             <p style={{ color: '#66778c', fontSize: 14, margin: 0 }}>
-              Use as credenciais fornecidas pelo administrador do sistema.
+              Use as credenciais fornecidas pela administração do sistema.
             </p>
           </div>
 

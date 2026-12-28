@@ -33,7 +33,7 @@ export default function Manual() {
             <input
               type="search"
               className="form-control"
-              placeholder="Buscar no manual (ex.: votação secreta, tablet, relatório...)"
+              placeholder="Buscar no manual (ex.: votação secreta, acesso parlamentar, relatório...)"
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               aria-label="Buscar no manual"
