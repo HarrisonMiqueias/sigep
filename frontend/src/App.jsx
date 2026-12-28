@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { desbloquearAudio } from './utils/som.js';
 import { AuthProvider, useAuth } from './contexts/AuthContext.jsx';
 import { SocketProvider } from './contexts/SocketContext.jsx';
 import Layout from './components/Layout.jsx';
@@ -39,6 +41,16 @@ function RotaAdmin() {
 }
 
 export default function App() {
+  useEffect(() => {
+    const liberar = () => { desbloquearAudio(); };
+    window.addEventListener('pointerdown', liberar);
+    window.addEventListener('keydown', liberar);
+    return () => {
+      window.removeEventListener('pointerdown', liberar);
+      window.removeEventListener('keydown', liberar);
+    };
+  }, []);
+
   return (
     <AuthProvider>
       <SocketProvider>

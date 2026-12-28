@@ -583,7 +583,7 @@ export async function encerrarDiscurso(id, user, { sistema = false, motivo = nul
   });
   if (!result.jaEncerrado) {
     emitirSessao(result.sessaoId, 'discurso:encerrado', {
-      sessaoId: result.sessaoId, discursoId: id, restanteMs: result.restanteMs, sistema,
+      sessaoId: result.sessaoId, discursoId: id, restanteMs: result.restanteMs, sistema, motivo,
     });
   }
   return { ok: true, ...result };

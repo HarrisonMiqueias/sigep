@@ -792,6 +792,7 @@ export async function encerrarVotacao(id, user, { sistema = false, motivo = null
     emitirSessao(res.sessaoId, 'votacao:encerrada', {
       sessaoId: res.sessaoId, votacaoId: id, resultado: res.resultado, contagem: res.contagem,
       modalidade: res.modalidade, secreta: res.secreta, desempatePendente: res.desempatePendente, titulo: res.titulo,
+      motivo: motivo || (sistema ? 'tempo_esgotado' : null),
       servidorEm: new Date().toISOString(),
     });
     emitirSessao(res.sessaoId, 'votacoes:atualizada', { sessaoId: res.sessaoId, votacaoId: id, acao: 'encerrada' });

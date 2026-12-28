@@ -5,6 +5,8 @@ import { useSessaoSocket } from '../../contexts/SocketContext.jsx';
 import {
   formatarData, formatarDataHora, formatarHoraCurta, formatarMs, iniciais, rotulo,
 } from '../../utils/format.js';
+import { somFimTempo } from '../../utils/som.js';
+import { useAlertaTempo, useSom } from '../../hooks/useSom.js';
 import { Carregando, StatusBadge } from '../../components/Comuns.jsx';
 
 const NOME_TELA = {
@@ -101,6 +103,40 @@ function TelaoSessao({ sessaoId }) {
   const [atualizadoEm, setAtualizadoEm] = useState(0);
   const debounceRef = useRef(null);
   const buscaRef = useRef(false);
+  const som = useSom();
+
+  const agoraServidor = agora + offset;
+  const discursoAtual = painel?.discurso || null;
+  const votacaoAtual = painel?.votacao || null;
+  const servidorEmMs = Date.parse(painel?.servidorEm || '') || 0;
+  const restanteFala = discursoAtual?.emAndamento && !discursoAtual.emAparte && servidorEmMs
+    ? Math.max(0, Number(discursoAtual.restanteMs || 0) - (agoraServidor - servidorEmMs))
+    : null;
+  const restanteAparte = discursoAtual?.aparteAtivo && servidorEmMs
+    ? Math.max(0, Number(discursoAtual.aparteAtivo.restanteMs || 0) - (agoraServidor - servidorEmMs))
+    : null;
+  const restanteVotacao = votacaoAtual?.status === 'aberta' && votacaoAtual.encerraEm
+    ? Math.max(0, Date.parse(votacaoAtual.encerraEm) - agoraServidor)
+    : null;
+
+  useAlertaTempo({
+    id: discursoAtual?.emAndamento && !discursoAtual.emAparte ? `discurso-${discursoAtual.id}` : null,
+    restanteMs: restanteFala,
+    limiaresSeg: discursoAtual?.alertasSeg || [60, 30],
+    ativo: Boolean(discursoAtual?.emAndamento && !discursoAtual.emAparte),
+  });
+  useAlertaTempo({
+    id: discursoAtual?.aparteAtivo ? `aparte-${discursoAtual.aparteAtivo.id}` : null,
+    restanteMs: restanteAparte,
+    limiaresSeg: [],
+    ativo: Boolean(discursoAtual?.aparteAtivo),
+  });
+  useAlertaTempo({
+    id: votacaoAtual?.status === 'aberta' ? `votacao-${votacaoAtual.id}` : null,
+    restanteMs: restanteVotacao,
+    limiaresSeg: [30, 10],
+    ativo: votacaoAtual?.status === 'aberta',
+  });
 
   const carregar = useCallback(async (silencioso = true) => {
     if (buscaRef.current || !sessaoId) return;
@@ -137,7 +173,11 @@ function TelaoSessao({ sessaoId }) {
     sessaoId,
     publico: true,
     ativo: Boolean(sessaoId),
-    aoEvento: (nome) => { if (nome !== 'servidor:ola') agendar(); },
+    aoEvento: (nome, payload) => {
+      if (nome === 'discurso:encerrado' && payload?.motivo === 'tempo_esgotado') somFimTempo();
+      if (nome === 'votacao:encerrada' && payload?.motivo === 'tempo_esgotado') somFimTempo();
+      if (nome !== 'servidor:ola') agendar();
+    },
     aoConectar: () => agendar(),
   });
 
@@ -179,7 +219,6 @@ function TelaoSessao({ sessaoId }) {
   const cfg = painel.configuracao || {};
   const s = painel.sessao;
   const tela = painel.tela || 'sessao';
-  const agoraServidor = agora + offset;
   const estilo = {
     '--telao-primaria': cfg.cor_primaria || '#0b2545',
     '--telao-fundo': cfg.cor_fundo || '#07172e',
@@ -248,6 +287,16 @@ function TelaoSessao({ sessaoId }) {
         </span>
         <span className="d-flex align-items-center gap-2">
           <span className="d-none d-md-inline">Atualizado em {formatarDataHora(painel.geradoEm || painel.servidorEm)}</span>
+          <button
+            type="button"
+            className={`btn btn-sm btn-link p-0 ms-2 ${som.mudo || !som.desbloqueado ? 'text-warning' : 'text-white-50'}`}
+            onClick={som.alternar}
+            title={som.mudo || !som.desbloqueado ? 'Ativar som do cronômetro' : 'Silenciar alertas sonoros'}
+            aria-label={som.mudo || !som.desbloqueado ? 'Ativar som do cronômetro' : 'Silenciar alertas sonoros'}
+          >
+            <i className={`bi ${som.mudo || !som.desbloqueado ? 'bi-volume-mute-fill' : 'bi-volume-up-fill'}`} />
+            {som.mudo || !som.desbloqueado ? <span className="small ms-1">Ativar som</span> : null}
+          </button>
           <button type="button" className="btn btn-sm btn-link text-white-50 p-0 ms-2" onClick={alternarTelaCheia} title="Tela cheia">
             <i className="bi bi-arrows-fullscreen" />
           </button>

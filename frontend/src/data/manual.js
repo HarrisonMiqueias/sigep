@@ -139,7 +139,7 @@ export const SECOES = [
     passos: [
       'Com a sessão em andamento, inscreva um parlamentar na fila escolhendo o tipo de pronunciamento e, opcionalmente, o tempo desejado em segundos. Sem preenchimento, usa-se o tempo padrão do tipo.',
       'Reordene a fila com as setas, cancele inscrições ou clique em “Iniciar” para começar o pronunciamento do primeiro parlamentar.',
-      'Durante a fala, use Pausar, Retomar, +30s, +60s, −30s ou Encerrar fala. O cronômetro roda no servidor e emite alertas visuais e sonoros aos 60 e 30 segundos restantes.',
+      'Durante a fala, use Pausar, Retomar, +30s, +60s, −30s ou Encerrar fala. O cronômetro roda no servidor e emite alertas visuais e sonoros aos 60 e 30 segundos restantes, além de um sinal sonoro quando o tempo termina.',
       'Quando um parlamentar solicitar aparte pelo acesso parlamentar, a equipe recebe uma notificação. Autorize (definindo o tempo) ou negue; o próprio orador também pode responder pelo acesso parlamentar.',
       'Ao autorizar, a fala principal é pausada automaticamente e o aparte começa com tempo próprio. Ao encerrar o aparte, a fala principal é retomada de onde parou.',
     ],
@@ -237,7 +237,7 @@ export const SECOES = [
     legenda: 'Telão em modo de votação e portal público com sessões e transparência.',
     resumo: 'O telão exibe as informações oficiais da sessão para o plenário, enquanto o portal público permite que cidadãos acompanhem sessões, pautas e resultados pela internet. Ambos são atualizados em tempo real.',
     passos: [
-      'Na barra lateral, em Telas → Telão, abra o telão em nova aba (o sistema localiza automaticamente a sessão ao vivo); ele também pode ser aberto diretamente em /painel-plenario/:sessaoId. Deixe-o em tela cheia no computador ligado ao projetor.',
+      'Na barra lateral, em Telas → Telão, abra o telão em nova aba (o sistema localiza automaticamente a sessão ao vivo); ele também pode ser aberto diretamente em /painel-plenario/:sessaoId. Deixe-o em tela cheia no computador ligado ao projetor. Se o navegador bloquear o áudio, clique em “Ativar som” no rodapé do telão.',
       'No modo Automático, o telão segue a prioridade: votação aberta → resultado recente → discurso em curso → pauta/etapa.',
       'Se necessário, fixe uma tela específica em “Tela exibida no telão” na operação da sessão e volte para “Automática” depois. A fixação é auditada.',
       'Abra /portal para acompanhar a sessão ao vivo, próximas sessões e sessões realizadas. O detalhe público /portal/sessoes/:id mostra presença em números, pauta e resultados.',

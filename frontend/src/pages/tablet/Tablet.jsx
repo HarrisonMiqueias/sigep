@@ -8,6 +8,7 @@ import {
 } from '../../utils/format.js';
 import { AvatarComFallback, Carregando, StatusBadge, Vazio } from '../../components/Comuns.jsx';
 import { Feedback } from '../../components/Ui.jsx';
+import { useAlertaTempo } from '../../hooks/useSom.js';
 
 const MSG_PRESENCA = {
   presenca: 'Presença registrada com sucesso.',
@@ -181,6 +182,25 @@ function TabletAtivo({ usuario, sair }) {
   }, [aparteAtivo, agora, offset, ctx?.servidorEm]);
 
   const alertaFala = atual?.status === 'em_andamento' && !atual.em_aparte && restanteFala <= 60000 && restanteFala > 0;
+
+  useAlertaTempo({
+    id: atual && atual.status === 'em_andamento' && !atual.em_aparte ? `discurso-${atual.id}` : null,
+    restanteMs: restanteFala,
+    limiaresSeg: discursos?.alertasSeg || [60, 30],
+    ativo: Boolean(atual && atual.status === 'em_andamento' && !atual.em_aparte),
+  });
+  useAlertaTempo({
+    id: aparteAtivo ? `aparte-${aparteAtivo.id}` : null,
+    restanteMs: restanteAparte,
+    limiaresSeg: [],
+    ativo: Boolean(aparteAtivo),
+  });
+  useAlertaTempo({
+    id: va && va.status === 'aberta' ? `votacao-${va.id}` : null,
+    restanteMs: restanteVoto,
+    limiaresSeg: [30, 10],
+    ativo: Boolean(va && va.status === 'aberta'),
+  });
 
   if (carregando && !ctx) return <Carregando texto="Carregando dados da sessão..." />;
 

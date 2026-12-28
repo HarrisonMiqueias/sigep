@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext.jsx';
 import { formatarDataHora, formatarMs, formatarSegundos, rotulo } from '../utils/format.js';
 import { AvatarComFallback, StatusBadge, Vazio } from './Comuns.jsx';
 import { Campo, Feedback, ModalBase, SelectIcone } from './Ui.jsx';
+import { useAlertaTempo } from '../hooks/useSom.js';
 
 function formatarRestante(ms) {
   if (ms <= 0) return '00:00';
@@ -103,6 +104,19 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
   const emAlerta = atual?.em_andamento && !atual.em_aparte && restanteAtual <= Math.max(...alertas, 0) * 1000 && restanteAtual > 0;
   const esgotado = atual?.em_andamento && !atual.em_aparte && restanteAtual <= 0;
   const sessaoEmAndamento = sessao?.situacao === 'em_andamento';
+
+  useAlertaTempo({
+    id: atual?.em_andamento && !atual.em_aparte ? `discurso-${atual.id}` : null,
+    restanteMs: restanteAtual,
+    limiaresSeg: alertas,
+    ativo: Boolean(atual?.em_andamento && !atual.em_aparte),
+  });
+  useAlertaTempo({
+    id: aparte ? `aparte-${aparte.id}` : null,
+    restanteMs: restanteAparte,
+    limiaresSeg: [],
+    ativo: Boolean(aparte),
+  });
 
   const inscrever = async (e) => {
     e.preventDefault();
