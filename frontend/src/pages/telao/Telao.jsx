@@ -251,7 +251,6 @@ function TelaoSessao({ sessaoId }) {
           <button type="button" className="btn btn-sm btn-link text-white-50 p-0 ms-2" onClick={alternarTelaCheia} title="Tela cheia">
             <i className="bi bi-arrows-fullscreen" />
           </button>
-          <a href="/portal" className="telao-voltar" style={{ position: 'static' }}>Portal público</a>
         </span>
       </footer>
       {erro ? <div className="telao-aviso" style={{ position: 'fixed', bottom: 8, left: 8, padding: 6 }}><span className="small text-warning">{erro}</span></div> : null}
