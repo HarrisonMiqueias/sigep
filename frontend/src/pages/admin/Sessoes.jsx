@@ -11,6 +11,20 @@ const FORM_VAZIO = {
   titulo: '', numero: '', presidenteId: '', observacoes: '',
 };
 
+function linhaDataSessao(s) {
+  const data = s?.data ? new Date(`${String(s.data).slice(0, 10)}T00:00:00`) : null;
+  const hoje = new Date();
+  const mesmaData = data
+    && data.getFullYear() === hoje.getFullYear()
+    && data.getMonth() === hoje.getMonth()
+    && data.getDate() === hoje.getDate();
+  const dia = mesmaData
+    ? 'Hoje'
+    : (data && !Number.isNaN(data.getTime()) ? data.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : formatarData(s?.data));
+  const hora = s?.horario_previsto ? formatarHoraCurta(s.horario_previsto) : '';
+  return [dia, hora].filter(Boolean).join(' · ');
+}
+
 export default function Sessoes() {
   const { temPermissao } = useAuth();
   const navigate = useNavigate();
@@ -162,19 +176,16 @@ export default function Sessoes() {
       <div className="pagina-titulo">
         <div>
           <h1>Sessões</h1>
-          <p>Agende, prepare e opere as sessões plenárias.</p>
+          <p>Agendamento e acompanhamento das sessões plenárias.</p>
         </div>
-        {podeCriar ? (
-          <button type="button" className="btn btn-sigep" onClick={abrirNova}><i className="bi bi-plus-lg me-1" /> Nova sessão</button>
-        ) : null}
       </div>
 
       <Feedback erro={erro} sucesso={sucesso} aoFecharErro={() => setErro('')} aoFecharSucesso={() => setSucesso('')} />
 
       <div className="sigep-card mb-3">
         <div className="sigep-card-body">
-          <div className="barra-filtros row g-2 align-items-end">
-            <div className="col-md-4">
+          <div className="row g-2 align-items-end">
+            <div className="col-md-4 col-lg-3">
               <label className="form-label small fw-semibold mb-1">Situação</label>
               <SelectIcone
                 valor={filtros.situacao}
@@ -183,12 +194,15 @@ export default function Sessoes() {
                 opcoes={Object.entries({ agendada: 'Agendada', em_preparacao: 'Em preparação', em_andamento: 'Em andamento', suspensa: 'Suspensa', encerrada: 'Encerrada', cancelada: 'Cancelada' }).map(([valor, rotuloTexto]) => ({ valor, rotulo: rotuloTexto }))}
               />
             </div>
-            <div className="col-md-5">
+            <div className="col-md-5 col-lg-4">
               <label className="form-label small fw-semibold mb-1">Buscar</label>
               <input className="form-control" placeholder="Título, tipo ou local..." value={filtros.texto} onChange={(e) => buscarComDebounce({ ...filtros, texto: e.target.value })} />
             </div>
-            <div className="col-md-3 d-grid">
+            <div className="col-md-3 col-lg-5 d-flex gap-2 justify-content-md-end">
               <button type="button" className="btn btn-outline-secondary" onClick={carregar}><i className="bi bi-arrow-clockwise me-1" /> Atualizar</button>
+              {podeCriar ? (
+                <button type="button" className="btn btn-sigep" onClick={abrirNova}><i className="bi bi-plus-lg me-1" /> Nova sessão</button>
+              ) : null}
             </div>
           </div>
         </div>
@@ -223,8 +237,8 @@ export default function Sessoes() {
                       {s.presidente_nome ? <div className="small texto-suave">Presidente: {s.presidente_nome}</div> : null}
                     </td>
                     <td className="small">
-                      <div className="fw-semibold">{formatarData(s.data)} {s.horario_previsto ? `· ${formatarHoraCurta(s.horario_previsto)}` : ''}</div>
-                      <div className="texto-suave">{s.local || 'Local não informado'}</div>
+                      <div className="fw-semibold">{linhaDataSessao(s)}</div>
+                      <div className="texto-suave">{s.local || 'Plenário'}</div>
                     </td>
                     <td><StatusBadge valor={s.situacao} rotulo={rotulo('sessaoSituacao', s.situacao)} /></td>
                     <td className="text-center small"><strong>{s.presentes ?? 0}</strong> / {s.total_participantes ?? 0}</td>
@@ -248,6 +262,9 @@ export default function Sessoes() {
         </div>
       </div>
       <Paginacao page={pagina} totalPaginas={lista.totalPaginas} aoMudar={setPagina} total={lista.total} limite={10} />
+      <div className="small texto-suave mt-2">
+        Dica: clique em “Operar” para abrir a sessão, montar a pauta, iniciar a sessão e conduzir votações e discursos.
+      </div>
 
       <ModalBase
         aberto={modal}

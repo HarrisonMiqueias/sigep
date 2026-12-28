@@ -184,7 +184,7 @@ export default function Votacoes() {
       <div className="pagina-titulo">
         <div>
           <h1>Votações</h1>
-          <p>Acompanhe votações preparadas, abertas e encerradas com apuração e resultado auditável.</p>
+          <p>Nominal, secreta, simbólica e em bloco — com apuração e resultado auditável.</p>
         </div>
         <button type="button" className="btn btn-outline-sigep btn-sm" onClick={carregar} disabled={carregando}>
           <i className="bi bi-arrow-clockwise me-1" /> Atualizar
@@ -196,11 +196,11 @@ export default function Votacoes() {
       <div className="sigep-card mb-3">
         <div className="sigep-card-body">
           <div className="row g-2 align-items-end">
-            <div className="col-md-4">
+            <div className="col-md-4 col-lg-3">
               <label className="form-label small fw-semibold mb-1">Situação</label>
-              <SelectIcone valor={status} aoMudar={setStatus} placeholder="Todas" opcoes={STATUS} />
+              <SelectIcone valor={status} aoMudar={setStatus} placeholder="Todas as situações" opcoes={STATUS} />
             </div>
-            <div className="col-md-8 small texto-suave">
+            <div className="col-md-8 col-lg-9 small texto-suave">
               Para preparar ou abrir votações vinculadas a uma sessão, use a <strong>Operação da sessão</strong> em Sessões. Votações abertas recebem votos pelos tablets dos parlamentares.
             </div>
           </div>

@@ -173,9 +173,9 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
 
       <div className="row g-3">
         <div className="col-lg-7">
-          <div className="sigep-card">
+          <div className="sigep-card mb-3">
             <div className="sigep-card-header">
-              <h6><i className="bi bi-mic-fill me-2 text-warning" />Em fala</h6>
+              <h6><i className="bi bi-mic-fill me-2 text-warning" />Pronunciamento em andamento</h6>
               {atual ? <StatusBadge valor={atual.status} rotulo={atual.em_aparte ? 'Em aparte' : rotulo('discursoStatus', atual.status)} /> : null}
             </div>
             <div className="sigep-card-body">
@@ -202,7 +202,7 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
                       {apartadoVisual(atual.em_aparte)}
                       <div className={`relogio-discurso ${esgotado ? 'esgotado' : emAlerta ? 'alerta' : ''}`}>{formatarRestante(restanteAtual)}</div>
                       <div className="small texto-suave">
-                        {atual.em_andamento ? (atual.em_aparte ? 'Fala pausada para aparte' : 'Tempo restante') : 'Fala pausada'} · Total {formatarMs(Number(atual.tempo_total_seg) * 1000)}
+                        {atual.em_andamento ? (atual.em_aparte ? 'Fala pausada para aparte' : 'tempo restante oficial') : 'Fala pausada'} · Total {formatarMs(Number(atual.tempo_total_seg) * 1000)}
                       </div>
                     </div>
                   </div>
@@ -235,15 +235,9 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
                           <i className="bi bi-play-fill me-1" /> Retomar
                         </button>
                       ) : null}
-                      <button type="button" className="btn btn-sm btn-outline-secondary" disabled={ocupado || atual.em_aparte} onClick={() => executar(() => api.post(`/discursos/${atual.id}/tempo`, { segundos: 30 }), '+30 segundos adicionados.')}>
-                        +30s
-                      </button>
-                      <button type="button" className="btn btn-sm btn-outline-secondary" disabled={ocupado || atual.em_aparte} onClick={() => executar(() => api.post(`/discursos/${atual.id}/tempo`, { segundos: 60 }), '+60 segundos adicionados.')}>
-                        +1min
-                      </button>
-                      <button type="button" className="btn btn-sm btn-outline-secondary" disabled={ocupado || atual.em_aparte} onClick={() => executar(() => api.post(`/discursos/${atual.id}/tempo`, { segundos: -30 }), '30 segundos subtraídos.')}>
-                        −30s
-                      </button>
+                      <button type="button" className="btn btn-sm btn-outline-secondary" disabled={ocupado || atual.em_aparte} onClick={() => executar(() => api.post(`/discursos/${atual.id}/tempo`, { segundos: 30 }), '+30 segundos adicionados.')}>+30s</button>
+                      <button type="button" className="btn btn-sm btn-outline-secondary" disabled={ocupado || atual.em_aparte} onClick={() => executar(() => api.post(`/discursos/${atual.id}/tempo`, { segundos: 60 }), '+60 segundos adicionados.')}>+1min</button>
+                      <button type="button" className="btn btn-sm btn-outline-secondary" disabled={ocupado || atual.em_aparte} onClick={() => executar(() => api.post(`/discursos/${atual.id}/tempo`, { segundos: -30 }), '30 segundos subtraídos.')}>−30s</button>
                       <button type="button" className="btn btn-sm btn-outline-danger" disabled={ocupado || atual.em_aparte} onClick={() => { if (window.confirm('Encerrar o pronunciamento atual?')) executar(() => api.post(`/discursos/${atual.id}/encerrar`, {}), 'Pronunciamento encerrado.'); }}>
                         <i className="bi bi-stop-fill me-1" /> Encerrar fala
                       </button>
@@ -254,9 +248,44 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
             </div>
           </div>
 
-          <div className="sigep-card mt-3">
+          <div className="sigep-card">
             <div className="sigep-card-header">
-              <h6><i className="bi bi-chat-left-text me-2" />Solicitações de aparte</h6>
+              <h6><i className="bi bi-list-ol me-2" />Fila de inscrições</h6>
+              <span className="etiqueta etiqueta-neutra">{proximos.length}</span>
+            </div>
+            <div className="sigep-card-body p-0">
+              {proximos.length === 0 ? <div className="p-3 small texto-suave">Ninguém inscrito para falar.</div> : null}
+              {proximos.map((p, idx) => (
+                <div key={p.id} className="p-3 border-bottom">
+                  <div className="d-flex justify-content-between gap-2 align-items-start">
+                    <div>
+                      <div className="fw-semibold"><span className="texto-suave me-1">{idx + 1}º</span>{p.nome_parlamentar}</div>
+                      <div className="small texto-suave">{p.tipo_nome} · {formatarSegundos(p.tempo_seg || p.tempo_solicitado_seg || 0)}{p.partido_sigla ? ` · ${p.partido_sigla}` : ''}</div>
+                      {p.materia_numero ? <div className="small">Matéria: {p.materia_tipo_sigla || ''} {p.materia_numero}/{p.materia_ano}</div> : null}
+                    </div>
+                    {podeOperar ? (
+                      <div className="d-flex flex-wrap gap-1 justify-content-end">
+                        {idx === 0 && sessaoEmAndamento ? (
+                          <button type="button" className="btn btn-sm btn-sigep" disabled={ocupado || Boolean(atual)} title={atual ? 'Encerre a fala atual primeiro' : 'Iniciar pronunciamento'} onClick={() => iniciar(p.id)}>
+                            <i className="bi bi-play-fill" /> Iniciar
+                          </button>
+                        ) : null}
+                        <button type="button" className="btn btn-sm btn-outline-secondary" disabled={ocupado || idx === 0} onClick={() => mover(idx, -1)} title="Subir na fila"><i className="bi bi-arrow-up" /></button>
+                        <button type="button" className="btn btn-sm btn-outline-secondary" disabled={ocupado || idx === proximos.length - 1} onClick={() => mover(idx, 1)} title="Descer na fila"><i className="bi bi-arrow-down" /></button>
+                        <button type="button" className="btn btn-sm btn-outline-danger" disabled={ocupado} onClick={() => { if (window.confirm(`Cancelar a inscrição de ${p.nome_parlamentar}?`)) executar(() => api.delete(`/discursos/inscricoes/${p.id}`), 'Inscrição cancelada.'); }} title="Cancelar inscrição"><i className="bi bi-x-lg" /></button>
+                      </div>
+                    ) : null}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="col-lg-5">
+          <div className="sigep-card mb-3">
+            <div className="sigep-card-header">
+              <h6><i className="bi bi-chat-left-text me-2" />Apartes</h6>
               <span className="etiqueta etiqueta-neutra">{pendentes.length} pendente(s)</span>
             </div>
             <div className="sigep-card-body p-0">
@@ -274,11 +303,16 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
                   ) : null}
                 </div>
               ))}
+              {aparte ? (
+                <div className="p-3 border-top bg-light">
+                  <div className="small fw-semibold mb-1">Aparte em curso</div>
+                  <div className="small">{aparte.nome_parlamentar} · fala principal pausada automaticamente</div>
+                  <div className="fw-bold mt-1">{formatarRestante(restanteAparte)}</div>
+                </div>
+              ) : null}
             </div>
           </div>
-        </div>
 
-        <div className="col-lg-5">
           {podeOperar ? (
             <div className="sigep-card mb-3">
               <div className="sigep-card-header"><h6><i className="bi bi-person-plus me-2" />Inscrever para falar</h6></div>
@@ -311,41 +345,8 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
             </div>
           ) : null}
 
-          <div className="sigep-card">
-            <div className="sigep-card-header">
-              <h6><i className="bi bi-list-ol me-2" />Fila de pronunciamentos</h6>
-              <span className="etiqueta etiqueta-neutra">{proximos.length}</span>
-            </div>
-            <div className="sigep-card-body p-0">
-              {proximos.length === 0 ? <div className="p-3 small texto-suave">Ninguém inscrito para falar.</div> : null}
-              {proximos.map((p, idx) => (
-                <div key={p.id} className="p-3 border-bottom">
-                  <div className="d-flex justify-content-between gap-2 align-items-start">
-                    <div>
-                      <div className="fw-semibold"><span className="texto-suave me-1">{idx + 1}º</span>{p.nome_parlamentar}</div>
-                      <div className="small texto-suave">{p.tipo_nome} · {formatarSegundos(p.tempo_seg || p.tempo_solicitado_seg || 0)}{p.partido_sigla ? ` · ${p.partido_sigla}` : ''}</div>
-                      {p.materia_numero ? <div className="small">Matéria: {p.materia_tipo_sigla || ''} {p.materia_numero}/{p.materia_ano}</div> : null}
-                    </div>
-                    {podeOperar ? (
-                      <div className="d-flex flex-wrap gap-1 justify-content-end">
-                        {idx === 0 && sessaoEmAndamento ? (
-                          <button type="button" className="btn btn-sm btn-sigep" disabled={ocupado || Boolean(atual)} title={atual ? 'Encerre a fala atual primeiro' : 'Iniciar pronunciamento'} onClick={() => iniciar(p.id)}>
-                            <i className="bi bi-play-fill" /> Iniciar
-                          </button>
-                        ) : null}
-                        <button type="button" className="btn btn-sm btn-outline-secondary" disabled={ocupado || idx === 0} onClick={() => mover(idx, -1)} title="Subir na fila"><i className="bi bi-arrow-up" /></button>
-                        <button type="button" className="btn btn-sm btn-outline-secondary" disabled={ocupado || idx === proximos.length - 1} onClick={() => mover(idx, 1)} title="Descer na fila"><i className="bi bi-arrow-down" /></button>
-                        <button type="button" className="btn btn-sm btn-outline-danger" disabled={ocupado} onClick={() => { if (window.confirm(`Cancelar a inscrição de ${p.nome_parlamentar}?`)) executar(() => api.delete(`/discursos/inscricoes/${p.id}`), 'Inscrição cancelada.'); }} title="Cancelar inscrição"><i className="bi bi-x-lg" /></button>
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
           {dados?.ultimoEncerrado ? (
-            <div className="sigep-card mt-3">
+            <div className="sigep-card">
               <div className="sigep-card-header"><h6 className="small mb-0">Último pronunciamento encerrado</h6></div>
               <div className="sigep-card-body small">
                 <strong>{dados.ultimoEncerrado.nome_parlamentar}</strong> — {dados.ultimoEncerrado.tipo_nome}

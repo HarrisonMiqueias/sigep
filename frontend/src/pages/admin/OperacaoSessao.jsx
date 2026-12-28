@@ -276,11 +276,15 @@ export default function OperacaoSessao() {
 
   return (
     <div>
-      <div className="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-2">
-        <Link to="/admin/sessoes" className="btn btn-sm btn-outline-secondary">
-          <i className="bi bi-arrow-left me-1" /> Sessões
-        </Link>
+      <div className="pagina-titulo">
+        <div>
+          <h1>Operação da sessão</h1>
+          <p>Etapas, quórum, pauta, votações e discursos.</p>
+        </div>
         <div className="d-flex gap-2 flex-wrap">
+          <Link to="/admin/sessoes" className="btn btn-sm btn-outline-secondary">
+            <i className="bi bi-arrow-left me-1" /> Sessões
+          </Link>
           {podeVerTelao ? (
             <a href={`/painel-plenario/${s.id}`} target="_blank" rel="noreferrer" className="btn btn-sm btn-outline-sigep">
               <i className="bi bi-tv me-1" /> Abrir telão
@@ -292,22 +296,20 @@ export default function OperacaoSessao() {
         </div>
       </div>
 
-      <div className="sigep-card mb-3">
+      <div className="sigep-card mb-3" style={{ background: 'linear-gradient(160deg, #0b2545 0%, #123a66 55%, #1a4f8a 100%)', color: '#fff', border: 'none' }}>
         <div className="sigep-card-body">
           <div className="d-flex justify-content-between align-items-start gap-3 flex-wrap">
-            <div>
-              <div className="small texto-suave text-uppercase fw-bold" style={{ letterSpacing: '.05em' }}>
-                {s.tipo_nome} · {s.tipo_sigla} nº {s.numero}/{s.ano} · Legislatura {s.legislatura_numero}
+            <div style={{ minWidth: 0 }}>
+              <div className="small text-uppercase fw-bold" style={{ letterSpacing: '.05em', color: 'rgba(255,255,255,.72)' }}>
+                {s.tipo_nome} · {s.numero}/{s.ano}
               </div>
-              <h1 className="h4 fw-bold mb-1 mt-1">{s.titulo}</h1>
-              <div className="small texto-suave">
-                <i className="bi bi-calendar-event me-1" />{formatarData(s.data)}
-                {s.horario_previsto ? ` às ${formatarHoraCurta(s.horario_previsto)}` : ''}
-                {s.local ? <><span className="mx-2">·</span><i className="bi bi-geo-alt me-1" />{s.local}</> : null}
-                {s.presidente_nome ? <><span className="mx-2">·</span>Presidente: <strong>{s.presidente_nome}</strong></> : null}
+              <h2 className="h4 fw-bold mb-1 mt-1" style={{ color: '#fff' }}>{s.titulo}</h2>
+              <div className="small" style={{ color: 'rgba(255,255,255,.82)' }}>
+                {s.local || 'Plenário'} · {formatarData(s.data)}{s.horario_previsto ? ` ${formatarHoraCurta(s.horario_previsto)}` : ''}
+                {s.presidente_nome ? <><span className="mx-2">·</span>Presidente: <strong style={{ color: '#fff' }}>{s.presidente_nome}</strong></> : null}
               </div>
               {s.inicio_em ? (
-                <div className="small texto-suave mt-1">
+                <div className="small mt-1" style={{ color: 'rgba(255,255,255,.72)' }}>
                   Iniciada em {formatarDataHora(s.inicio_em)}
                   {tempoDecorrido !== null ? ` · duração ${formatarMs(tempoDecorrido)}` : ''}
                   {s.encerramento_em ? ` · encerrada em ${formatarDataHora(s.encerramento_em)}` : ''}
@@ -326,117 +328,135 @@ export default function OperacaoSessao() {
                 </div>
               ) : null}
             </div>
-            <div className="text-end">
-              <StatusBadge valor={s.situacao} rotulo={rotulo('sessaoSituacao', s.situacao)} />
-              {etapaAtual ? <div className="small texto-suave mt-1">{etapaAtual.nome}</div> : null}
-            </div>
-          </div>
 
-          <div className="d-flex gap-2 flex-wrap mt-3 pt-3 border-top">
-            {agendada && podeIniciar ? (
-              <button type="button" className="btn btn-sigep" disabled={ocupado}
-                onClick={() => { if (window.confirm('Iniciar a sessão? O registro de presenças será liberado nos tablets e o telão será ativado.')) acaoSessao('iniciar', {}, 'Sessão iniciada.'); }}>
-                <i className="bi bi-play-fill me-1" /> Iniciar sessão
-              </button>
-            ) : null}
-            {agendada && podeEditar ? (
-              <Link to="/admin/sessoes" className="btn btn-outline-secondary"><i className="bi bi-pencil me-1" /> Editar dados</Link>
-            ) : null}
-            {emAndamento && podeSuspender ? (
-              <button type="button" className="btn btn-outline-warning" disabled={ocupado} onClick={() => abrirModalAcao('suspender')}>
-                <i className="bi bi-pause-fill me-1" /> Suspender
-              </button>
-            ) : null}
-            {suspensa && podeRetomar ? (
-              <button type="button" className="btn btn-sigep" disabled={ocupado}
-                onClick={() => { if (window.confirm('Retomar a sessão?')) acaoSessao('retomar', {}, 'Sessão retomada.'); }}>
-                <i className="bi bi-play-circle me-1" /> Retomar sessão
-              </button>
-            ) : null}
-            {ativa && podeEncerrar ? (
-              <button type="button" className="btn btn-outline-danger" disabled={ocupado}
-                onClick={() => { if (window.confirm('Encerrar a sessão? Esta ação é definitiva e encerra votação/discursos em andamento.')) acaoSessao('encerrar', {}, 'Sessão encerrada.'); }}>
-                <i className="bi bi-stop-fill me-1" /> Encerrar sessão
-              </button>
-            ) : null}
-            {!encerrada && podeCancelar ? (
-              <button type="button" className="btn btn-outline-danger" disabled={ocupado} onClick={() => abrirModalAcao('cancelar')}>
-                <i className="bi bi-x-circle me-1" /> Cancelar sessão
-              </button>
-            ) : null}
-            {(ativa || s.situacao === 'encerrada') && podeEditar ? (
-              <button type="button" className="btn btn-outline-secondary" disabled={ocupado} onClick={() => abrirModalAcao('enviar_ata')}>
-                <i className="bi bi-journal-text me-1" /> Ata da sessão
-              </button>
-            ) : null}
+            <div className="d-flex flex-column align-items-end gap-2" style={{ minWidth: 260 }}>
+              <StatusBadge valor={s.situacao} rotulo={rotulo('sessaoSituacao', s.situacao)} />
+              <div className="d-flex gap-2 flex-wrap justify-content-end">
+                {agendada && podeIniciar ? (
+                  <button type="button" className="btn btn-light btn-sm" disabled={ocupado}
+                    onClick={() => { if (window.confirm('Iniciar a sessão? O registro de presenças será liberado nos tablets e o telão será ativado.')) acaoSessao('iniciar', {}, 'Sessão iniciada.'); }}>
+                    <i className="bi bi-play-fill me-1" /> Iniciar
+                  </button>
+                ) : null}
+                {emAndamento && podeSuspender ? (
+                  <button type="button" className="btn btn-warning btn-sm" disabled={ocupado} onClick={() => abrirModalAcao('suspender')}>
+                    <i className="bi bi-pause-fill me-1" /> Suspender
+                  </button>
+                ) : null}
+                {suspensa && podeRetomar ? (
+                  <button type="button" className="btn btn-light btn-sm" disabled={ocupado}
+                    onClick={() => { if (window.confirm('Retomar a sessão?')) acaoSessao('retomar', {}, 'Sessão retomada.'); }}>
+                    <i className="bi bi-play-circle me-1" /> Retomar
+                  </button>
+                ) : null}
+                {ativa && podeEncerrar ? (
+                  <button type="button" className="btn btn-outline-light btn-sm" disabled={ocupado}
+                    onClick={() => { if (window.confirm('Encerrar a sessão? Esta ação é definitiva e encerra votação/discursos em andamento.')) acaoSessao('encerrar', {}, 'Sessão encerrada.'); }}>
+                    <i className="bi bi-stop-fill me-1" /> Encerrar
+                  </button>
+                ) : null}
+                {!encerrada && podeCancelar ? (
+                  <button type="button" className="btn btn-outline-light btn-sm" disabled={ocupado} onClick={() => abrirModalAcao('cancelar')}>
+                    <i className="bi bi-x-circle me-1" /> Cancelar
+                  </button>
+                ) : null}
+              </div>
+              {(agendada && podeEditar) || ((ativa || s.situacao === 'encerrada') && podeEditar) ? (
+                <div className="d-flex gap-2 flex-wrap justify-content-end">
+                  {agendada && podeEditar ? (
+                    <Link to="/admin/sessoes" className="btn btn-outline-light btn-sm"><i className="bi bi-pencil me-1" /> Editar dados</Link>
+                  ) : null}
+                  {(ativa || s.situacao === 'encerrada') && podeEditar ? (
+                    <button type="button" className="btn btn-outline-light btn-sm" disabled={ocupado} onClick={() => abrirModalAcao('enviar_ata')}>
+                      <i className="bi bi-journal-text me-1" /> Ata da sessão
+                    </button>
+                  ) : null}
+                </div>
+              ) : null}
+            </div>
           </div>
         </div>
       </div>
 
       <Feedback erro={erro} sucesso={sucesso} aoFecharErro={() => setErro('')} aoFecharSucesso={() => setSucesso('')} />
 
-      <div className="row g-3">
-        {/* COLUNA PRINCIPAL */}
-        <div className="col-xl-8">
-          {/* ETAPAS */}
+      <div className="row g-3 mb-3">
+        <div className="col-lg-5">
           {etapas.length ? (
             <div className="sigep-card mb-3">
               <div className="sigep-card-header"><h5>Etapas da sessão</h5></div>
               <div className="sigep-card-body">
-                <div className="etapas-lista">
-                  {etapas.map((e) => (
-                    <button
-                      key={e.id}
-                      type="button"
-                      disabled={!emAndamento || !podeOperar || ocupado || e.chave === s.etapa_atual_chave}
-                      onClick={() => {
-                        if (window.confirm(`Alterar a etapa atual para “${e.nome}”?`)) {
-                          executar(() => api.post(`/sessoes/${sessaoId}/etapa`, { etapaId: e.id }), `Etapa alterada para ${e.nome}.`);
-                        }
-                      }}
-                      className={`etapa-pill ${e.chave === s.etapa_atual_chave ? 'atual' : e.status === 'concluida' ? 'concluida' : ''}`}
-                      title={e.chave === s.etapa_atual_chave ? 'Etapa atual' : 'Clique para definir como etapa atual'}
-                      style={{ border: 0 }}
-                    >
-                      {e.status === 'concluida' ? <i className="bi bi-check2 me-1" /> : null}
-                      {e.nome}
-                    </button>
-                  ))}
+                <div className="list-group list-group-flush">
+                  {etapas.map((e) => {
+                    const atual = e.chave === s.etapa_atual_chave;
+                    const concluida = e.status === 'concluida';
+                    return (
+                      <button
+                        key={e.id}
+                        type="button"
+                        disabled={!emAndamento || !podeOperar || ocupado || atual}
+                        onClick={() => {
+                          if (window.confirm(`Alterar a etapa atual para “${e.nome}”?`)) {
+                            executar(() => api.post(`/sessoes/${sessaoId}/etapa`, { etapaId: e.id }), `Etapa alterada para ${e.nome}.`);
+                          }
+                        }}
+                        className="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2 px-0"
+                        style={{ background: atual ? '#eef4fb' : undefined, borderLeft: atual ? '3px solid #0b2545' : '3px solid transparent', paddingLeft: 12 }}
+                        title={atual ? 'Etapa atual' : 'Clique para definir como etapa atual'}
+                      >
+                        <span className={atual ? 'fw-semibold' : ''}>
+                          {concluida ? <i className="bi bi-check2-circle text-success me-2" /> : <i className="bi bi-circle me-2 texto-suave" />}
+                          {e.nome}
+                        </span>
+                        {atual ? <span className="etiqueta etiqueta-info">atual</span> : concluida ? <span className="small texto-suave">concluída</span> : null}
+                      </button>
+                    );
+                  })}
                 </div>
                 {!emAndamento ? <div className="small texto-suave mt-2">As etapas podem ser alteradas com a sessão em andamento.</div> : null}
                 {emAndamento && !podeOperar ? <div className="small texto-suave mt-2">Você não tem permissão para alterar a etapa da sessão.</div> : null}
               </div>
             </div>
-          ) : null}
+          ) : (
+            <div className="sigep-card mb-3"><div className="sigep-card-body"><Vazio icone="bi-list-check" titulo="Nenhuma etapa configurada" /></div></div>
+          )}
 
-          {/* TELÃO */}
-          <div className="sigep-card mb-3">
-            <div className="sigep-card-header d-flex justify-content-between align-items-center gap-2">
-              <h5>Telão do plenário</h5>
-              <a href={`/painel-plenario/${s.id}`} target="_blank" rel="noreferrer" className="small text-decoration-none">
-                Abrir em nova janela <i className="bi bi-box-arrow-up-right ms-1" />
-              </a>
+          <div className="sigep-card" style={{ background: 'linear-gradient(160deg, #0b2545 0%, #123a66 55%, #1a4f8a 100%)', color: '#fff', border: 'none' }}>
+            <div className="sigep-card-header" style={{ borderBottomColor: 'rgba(255,255,255,.15)' }}>
+              <h5 style={{ color: '#fff' }}>Telão do plenário</h5>
             </div>
             <div className="sigep-card-body">
-              <div className="row g-2 align-items-end">
-                <Campo rotulo="Tela exibida no telão" className="col-md-8 mb-0" dica="“Automática” segue a regra do sistema: votação aberta > resultado recente > discurso > pauta/etapa.">
-                  <SelectIcone
-                    valor={tela}
-                    aoMudar={alterarTela}
-                    opcoes={TELAS.map((t) => ({ valor: t, rotulo: rotulo('telaTelao', t) }))}
-                  />
-                </Campo>
-                <div className="col-md-4 d-grid mb-0">
-                  <a href={`/painel-plenario/${s.id}`} target="_blank" rel="noreferrer" className="btn btn-outline-sigep">
-                    <i className="bi bi-tv me-1" /> Visualizar
-                  </a>
+              <div className="rounded-3 p-3 mb-3" style={{ background: 'rgba(255,255,255,.08)', color: '#fff', minHeight: 110, border: '1px solid rgba(255,255,255,.12)' }}>
+                <div className="small text-uppercase" style={{ color: 'rgba(255,255,255,.72)', letterSpacing: '.06em' }}>
+                  {s.tipo_nome} · {etapaAtual?.nome || 'Sessão'}
                 </div>
+                <div className="fw-bold mt-2" style={{ fontSize: '1.05rem', lineHeight: 1.35 }}>
+                  {s.titulo || 'Sessão em operação'}
+                </div>
+                <div className="mt-3">
+                  <span className="etiqueta etiqueta-neutra">{tela === 'auto' ? 'Tela automática' : rotulo('telaTelao', tela)}</span>
+                </div>
+              </div>
+              <div className="mb-3">
+                <label className="form-label small fw-semibold mb-1" style={{ color: '#fff' }}>Tela exibida no telão</label>
+                <SelectIcone
+                  valor={tela}
+                  aoMudar={alterarTela}
+                  opcoes={TELAS.map((t) => ({ valor: t, rotulo: rotulo('telaTelao', t) }))}
+                />
+                <div className="form-text" style={{ color: 'rgba(255,255,255,.72)' }}>“Automática” segue a regra do sistema: votação aberta &gt; resultado recente &gt; discurso &gt; pauta/etapa.</div>
+              </div>
+              <div className="d-grid gap-2">
+                <a href={`/painel-plenario/${s.id}`} target="_blank" rel="noreferrer" className="btn btn-light">
+                  <i className="bi bi-tv me-1" /> Abrir telão
+                </a>
               </div>
             </div>
           </div>
+        </div>
 
-          {/* PRESENÇA E QUÓRUM */}
-          <div className="sigep-card mb-3">
+        <div className="col-lg-7">
+          <div className="sigep-card h-100">
             <div className="sigep-card-header d-flex justify-content-between align-items-center gap-2 flex-wrap">
               <h5>Quórum e presença</h5>
               <span className="small texto-suave">
@@ -446,9 +466,9 @@ export default function OperacaoSessao() {
             <div className="sigep-card-body">
               <div className="row g-2 mb-3">
                 <div className="col-6 col-md-3"><div className="kpi"><div className="kpi-rotulo">Presentes</div><div className="kpi-valor">{presentes}</div></div></div>
-                <div className="col-6 col-md-3"><div className="kpi"><div className="kpi-rotulo">Membros</div><div className="kpi-valor">{quorum?.totalMembros ?? 0}</div></div></div>
                 <div className="col-6 col-md-3"><div className="kpi"><div className="kpi-rotulo">Ausentes</div><div className="kpi-valor">{quorum?.ausentes ?? 0}</div></div></div>
-                <div className="col-6 col-md-3"><div className="kpi"><div className="kpi-rotulo">Justificados / licenciados</div><div className="kpi-valor">{quorum?.justificados ?? 0} / {quorum?.licenciados ?? 0}</div></div></div>
+                <div className="col-6 col-md-3"><div className="kpi"><div className="kpi-rotulo">Justificados</div><div className="kpi-valor">{quorum?.justificados ?? 0}</div></div></div>
+                <div className="col-6 col-md-3"><div className="kpi"><div className="kpi-rotulo">Quórum deliberação</div><div className="kpi-valor">{fmtMinQuorum(quorum?.quorumDeliberacao)}</div></div></div>
               </div>
 
               <div className="mb-2">
@@ -461,7 +481,6 @@ export default function OperacaoSessao() {
                 <div className={`quorum-barra ${quorum?.quorumAbertura?.atingido ? '' : 'abaixo'}`}>
                   <span style={{ width: `${Math.min(100, quorum?.totalMembros ? (presentes / quorum.totalMembros) * 100 : 0)}%` }} />
                 </div>
-                <div className="small texto-suave mt-1">{quorum?.situacaoAbertura || ''}</div>
               </div>
               <div className="mb-3">
                 <div className="d-flex justify-content-between small mb-1">
@@ -473,7 +492,6 @@ export default function OperacaoSessao() {
                 <div className={`quorum-barra ${quorum?.quorumDeliberacao?.atingido ? '' : 'abaixo'}`}>
                   <span style={{ width: `${Math.min(100, quorum?.totalMembros ? (presentes / quorum.totalMembros) * 100 : 0)}%` }} />
                 </div>
-                <div className="small texto-suave mt-1">{quorum?.situacaoDeliberacao || ''}</div>
               </div>
 
               {quorum?.saidasTemporarias ? (
@@ -483,7 +501,7 @@ export default function OperacaoSessao() {
               {presencas.length === 0 ? (
                 <Vazio icone="bi-people" titulo="Nenhum participante registrado" />
               ) : (
-                <div className="lista-presenca">
+                <div className="lista-presenca" style={{ maxHeight: 420, overflowY: 'auto', paddingRight: 4 }}>
                   {presencas.map((p) => {
                     const emSaida = p.em_saida_temporaria;
                     return (
@@ -497,7 +515,7 @@ export default function OperacaoSessao() {
                           <div className="small texto-suave">
                             {p.status === 'presente' ? (
                               emSaida
-                                ? <>Saída temporária desde {formatarHoraCurta(p.saida_em)} · {formatarDataHora(p.saida_em).slice(11, 16) ? '' : ''}</>
+                                ? <>Saída temporária desde {formatarHoraCurta(p.saida_em)}</>
                                 : <>Presente {p.registrado_em ? `desde ${formatarDataHora(p.registrado_em)}` : ''} · <span className="text-uppercase">{p.origem || 'sistema'}</span></>
                             ) : (
                               <>{rotulo('presencaStatus', p.status)} <span className="text-uppercase">· {p.origem || 'sistema'}</span></>
@@ -556,27 +574,31 @@ export default function OperacaoSessao() {
               {quorum?.atualizadoEm ? <div className="small texto-suave mt-2">Quórum atualizado em {formatarDataHora(quorum.atualizadoEm)}.</div> : null}
             </div>
           </div>
+        </div>
+      </div>
 
-          {/* VOTAÇÕES */}
-          <div className="sigep-card mb-3">
+      <div className="row g-3 mb-3">
+        <div className="col-12">
+          <div className="sigep-card">
             <div className="sigep-card-header"><h5>Votações</h5></div>
             <div className="sigep-card-body">
               <GestaoVotacoes sessaoId={sessaoId} atualizacao={tick} aoMudar={() => carregar(true)} embutido />
             </div>
           </div>
+        </div>
+      </div>
 
-          {/* DISCURSOS */}
-          <div className="sigep-card mb-3">
-            <div className="sigep-card-header"><h5>Discursos e apartes</h5></div>
-            <div className="sigep-card-body">
-              <GestaoDiscursos sessaoId={sessaoId} atualizacao={tick} aoMudar={() => carregar(true)} />
+      <div className="row g-3">
+        <div className="col-xl-8">
+          <div className="mb-3">
+            <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+              <h5 className="mb-0 fw-bold">Discursos e apartes</h5>
             </div>
+            <GestaoDiscursos sessaoId={sessaoId} atualizacao={tick} aoMudar={() => carregar(true)} />
           </div>
         </div>
 
-        {/* COLUNA LATERAL */}
         <div className="col-xl-4">
-          {/* PAUTA */}
           <div className="sigep-card mb-3">
             <div className="sigep-card-header d-flex justify-content-between align-items-center gap-2">
               <h5>Pauta da sessão</h5>
@@ -642,7 +664,6 @@ export default function OperacaoSessao() {
             </div>
           </div>
 
-          {/* OCORRÊNCIAS */}
           <div className="sigep-card mb-3">
             <div className="sigep-card-header d-flex justify-content-between align-items-center gap-2">
               <h5>Ocorrências e comunicados</h5>
@@ -672,7 +693,6 @@ export default function OperacaoSessao() {
             </div>
           </div>
 
-          {/* INFORMAÇÕES */}
           <div className="sigep-card mb-3">
             <div className="sigep-card-header"><h5>Informações</h5></div>
             <div className="sigep-card-body small">
@@ -681,7 +701,6 @@ export default function OperacaoSessao() {
               {s.cancelada_em ? <div className="d-flex justify-content-between py-1"><span className="texto-suave">Cancelada em</span><span>{formatarDataHora(s.cancelada_em)}</span></div> : null}
               {s.cancelamento_motivo ? <div className="mt-1 texto-suave">Motivo do cancelamento: {s.cancelamento_motivo}</div> : null}
               {s.observacoes ? <div className="mt-2"><span className="texto-suave d-block">Observações</span>{s.observacoes}</div> : null}
-              {s.ata ? <div className="mt-2"><span className="texto-suave d-block">Ata</span><div style={{ whiteSpace: 'pre-wrap' }}>{s.ata}</div></div> : null}
             </div>
           </div>
         </div>

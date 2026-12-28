@@ -714,12 +714,28 @@ export default function GestaoVotacoes({ sessaoId, atualizacao = 0, aoMudar, emb
                 </div>
                 <div className="fw-bold small text-uppercase texto-suave mb-2">Linha do tempo</div>
                 <ul className="timeline" style={{ maxHeight: 220, overflowY: 'auto' }}>
-                  {(detalhe.eventos || []).map((ev) => (
-                    <li key={ev.id}>
-                      <strong>{String(ev.tipo || '').replace(/_/g, ' ')}</strong>
-                      <span className="quando">{formatarDataHora(ev.criado_em)}</span>
-                    </li>
-                  ))}
+                  {(detalhe.eventos || []).map((ev) => {
+                    const d = ev.dados && typeof ev.dados === 'object' ? ev.dados : {};
+                    const nome = d.vereadorId ? (detalhe.participantes || []).find((p) => p.vereador_id === d.vereadorId)?.nome_exibicao : null;
+                    let texto = String(ev.tipo || '').replace(/_/g, ' ');
+                    if (ev.tipo === 'voto' && nome) texto = `${nome} registrou voto${d.voto ? `: ${rotulo('voto', d.voto)}` : ''}`;
+                    else if (ev.tipo === 'voto') texto = 'Voto registrado';
+                    else if (ev.tipo === 'voto_registrado') texto = 'Voto secreto registrado';
+                    else if (ev.tipo === 'impedimento_registrado') texto = nome ? `Impedimento registrado: ${nome}` : 'Impedimento registrado';
+                    else if (ev.tipo === 'impedimento_liberado') texto = nome ? `Impedimento liberado: ${nome}` : 'Impedimento liberado';
+                    else if (ev.tipo === 'aberta') texto = 'Votação aberta';
+                    else if (ev.tipo === 'encerrada') texto = d.motivo === 'tempo_esgotado' ? 'Votação encerrada automaticamente (tempo esgotado)' : 'Votação encerrada e apurada';
+                    else if (ev.tipo === 'cancelada') texto = 'Votação cancelada';
+                    else if (ev.tipo === 'preparada') texto = 'Votação preparada';
+                    else if (ev.tipo === 'desempate') texto = nome ? `Voto de desempate registrado: ${nome}` : 'Voto de desempate registrado';
+                    return (
+                      <li key={ev.id}>
+                        <strong>{texto}</strong>
+                        {nome && !['voto', 'impedimento_registrado', 'impedimento_liberado', 'desempate'].includes(ev.tipo) ? <span className="texto-suave"> — {nome}</span> : null}
+                        <span className="quando">{formatarDataHora(ev.criado_em)}</span>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             </div>

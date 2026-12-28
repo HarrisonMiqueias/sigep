@@ -77,7 +77,7 @@ export default function Discursos() {
       <div className="pagina-titulo">
         <div>
           <h1>Discursos e apartes</h1>
-          <p>Controle de inscrições, tempos de fala com cronômetro no servidor, alertas e pedidos de aparte.</p>
+          <p>Cronômetro oficial no servidor, fila de inscritos e controle de apartes.</p>
         </div>
         <Link to="/admin/sessoes" className="btn btn-outline-sigep btn-sm"><i className="bi bi-calendar2-week me-1" /> Sessões</Link>
       </div>
@@ -140,15 +140,15 @@ export default function Discursos() {
             <div className="col-6 col-md-3"><div className="kpi"><div className="kpi-icone"><i className="bi bi-check2-square" /></div><div><div className="kpi-valor">{estado.votacoes?.length ?? 0}</div><div className="kpi-rotulo">Votações</div></div></div></div>
             <div className="col-6 col-md-3"><div className="kpi"><div className="kpi-icone"><i className="bi bi-journal-text" /></div><div><div className="kpi-valor">{estado.ocorrencias?.length ?? 0}</div><div className="kpi-rotulo">Ocorrências</div></div></div></div>
           </div>
-          <div className="sigep-card">
-            <div className="sigep-card-header"><h5>Gestão de discursos</h5></div>
-            <div className="sigep-card-body">
-              <GestaoDiscursos
-                sessaoId={sessaoId}
-                atualizacao={atualizacao}
-                aoMudar={() => { setAtualizacao((a) => a + 1); carregarEstado(true); }}
-              />
+          <div className="mb-3">
+            <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+              <h5 className="mb-0 fw-bold">Gestão de discursos</h5>
             </div>
+            <GestaoDiscursos
+              sessaoId={sessaoId}
+              atualizacao={atualizacao}
+              aoMudar={() => { setAtualizacao((a) => a + 1); carregarEstado(true); }}
+            />
           </div>
         </>
       ) : null}
