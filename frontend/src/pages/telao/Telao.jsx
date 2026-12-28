@@ -43,8 +43,56 @@ function votosPorVereador(votos) {
   return mapa;
 }
 
+function TelaoAoVivo() {
+  const [sessaoId, setSessaoId] = useState(null);
+  const [verificando, setVerificando] = useState(true);
+  const [erro, setErro] = useState('');
+
+  useEffect(() => {
+    let ativo = true;
+    const buscar = async () => {
+      try {
+        const { data } = await api.get('/publico/portal');
+        if (!ativo) return;
+        setSessaoId(data?.sessaoAoVivoId || null);
+        setErro('');
+      } catch (e) {
+        if (ativo) setErro(mensagemErro(e, 'Não foi possível localizar a sessão ao vivo.'));
+      } finally {
+        if (ativo) setVerificando(false);
+      }
+    };
+    buscar();
+    const t = setInterval(buscar, 15000);
+    return () => { ativo = false; clearInterval(t); };
+  }, []);
+
+  if (verificando) return <Carregando texto="Localizando sessão ao vivo..." />;
+
+  if (!sessaoId) {
+    return (
+      <div className="telao-raiz" style={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+        <div className="telao-aviso">
+          <i className="bi bi-display" />
+          <h2>Nenhuma sessão ao vivo no momento</h2>
+          <p style={{ color: 'rgba(238,243,251,.75)' }}>
+            {erro || 'Quando uma sessão for iniciada, o telão abrirá automaticamente.'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return <TelaoSessao key={sessaoId} sessaoId={sessaoId} />;
+}
+
 export default function Telao() {
   const { sessaoId } = useParams();
+  if (!sessaoId) return <TelaoAoVivo />;
+  return <TelaoSessao key={sessaoId} sessaoId={sessaoId} />;
+}
+
+function TelaoSessao({ sessaoId }) {
   const [painel, setPainel] = useState(null);
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(true);

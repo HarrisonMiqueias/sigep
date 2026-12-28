@@ -23,7 +23,7 @@ Senha forte obrigatória; após 5 tentativas erradas o login fica bloqueado por 
 1. **Acesso parlamentar** (`/tablet`): cada parlamentar entra diretamente com e-mail e senha, em qualquer tablet ou computador — não há cadastro de aparelho, código de ativação ou vínculo. Teste o acesso antes da sessão.
 2. **Sessões** (`/admin/sessoes`): crie a sessão (tipo, número/ano, data, local, quórum de abertura e deliberação) ou abra a sessão agendada.
 3. **Pauta** (`/admin/sessoes/:id` → Pauta): inclua as matérias, ordene e **publique** a pauta. A pauta publicada aparece no portal e no telão.
-4. **Telão** (`/painel-plenario/:sessaoId`): abra em tela cheia no computador ligado ao projetor. O telão é público e atualiza em tempo real; em caso de queda de rede ou reinício, ele se recupera sozinho.
+4. **Telão** (menu Telas → Telão ou `/painel-plenario/:sessaoId`): abra em tela cheia no computador ligado ao projetor. O menu abre `/painel-plenario`, que localiza automaticamente a sessão ao vivo. O telão é público e atualiza em tempo real; em caso de queda de rede ou reinício, ele se recupera sozinho.
 5. **Portal** (`/portal`): opcionalmente abra para acompanhamento público.
 
 ### 2.2 Início e presença

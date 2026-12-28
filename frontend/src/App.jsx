@@ -46,6 +46,7 @@ export default function App() {
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<Login />} />
           <Route path="/tablet" element={<Tablet />} />
+          <Route path="/painel-plenario" element={<Telao />} />
           <Route path="/painel-plenario/:sessaoId" element={<Telao />} />
           <Route path="/portal" element={<Portal />} />
           <Route path="/portal/sessoes/:id" element={<PortalSessao />} />

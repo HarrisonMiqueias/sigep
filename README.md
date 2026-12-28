@@ -38,7 +38,7 @@ auditoria encadeada por hash — com regras de negócio e dados reais no Postgre
 | **Acesso parlamentar** | Login por e-mail e senha diretamente em `/tablet`, sem vínculo de aparelho; presença, votação, pedido de aparte e inscrição para falar. |
 | **Votações** | Nominal (pública), secreta, simbólica (resultado declarado), em bloco, 1º/2º turno com dependência da origem, impedimentos, abstenções. Regras configuráveis: maioria simples/absoluta/qualificada (fração)/quórum específico, base de cálculo (membros, presentes, aptos), desempate (rejeita, aprova, voto do Presidente), quórum específico de presença, tempo limite com encerramento automático, cancelamento só sem votos. |
 | **Discursos e apartes** | Fila de inscrições, tipos de pronunciamento, cronômetro oficial no servidor (pausa/retomada, ± tempo), alertas de 60s/30s, solicitação e resposta a apartes com pausa automática da fala. |
-| **Telão do plenário** | Rota pública `/painel-plenario/:sessaoId`, telas automáticas (votação → resultado → discurso → pauta) ou fixadas pela equipe, atualização em tempo real via Socket.IO, recuperação de estado ao reconectar. |
+| **Telão do plenário** | Acesso pelo menu Telas → Telão (`/painel-plenario`, que localiza a sessão ao vivo) ou rota pública `/painel-plenario/:sessaoId`; telas automáticas (votação → resultado → discurso → pauta) ou fixadas pela equipe, atualização em tempo real via Socket.IO, recuperação de estado ao reconectar. |
 | **Portal público** | `/portal` com sessão ao vivo, próximas sessões, realizadas e detalhe público da sessão com presença, pauta, resultados e textos. |
 | **Matérias e pauta** | Protocolo, autores, tramitações, documentos (upload validado), pauta com ordenação, publicação e itens vinculados à sessão. |
 | **Estrutura legislativa** | Partidos, legislaturas, vereadores com vínculos (partido, vaga, situação), mesa diretora, comissões, tipos de sessão/matéria/discurso. |
@@ -58,7 +58,8 @@ Navegador (React + Vite)
   ├─ /                  Redireciona para /login (acesso restrito)
   ├─ /admin/*          Painel administrativo (Admin, Operador, Presidente, Secretaria...)
   ├─ /tablet           Acesso parlamentar por e-mail e senha (tablet/celular)
-  ├─ /painel-plenario/:sessaoId   Telão (rota pública)
+  ├─ /painel-plenario             Telão da sessão ao vivo (rota pública)
+  ├─ /painel-plenario/:sessaoId   Telão de uma sessão específica (rota pública)
   └─ /portal           Portal público
         │  HTTPS (Bearer em memória; cookie httpOnly de refresh)
         ▼

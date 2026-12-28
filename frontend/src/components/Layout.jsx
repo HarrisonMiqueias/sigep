@@ -187,7 +187,7 @@ export default function Layout() {
           })}
           <div className="grupo">Telas</div>
           <a href="/portal" target="_blank" rel="noreferrer"><i className="bi bi-globe2" /><span>Portal público</span></a>
-          <a href="/tablet" target="_blank" rel="noreferrer"><i className="bi bi-tablet" /><span>Modo tablet</span></a>
+          <a href="/painel-plenario" target="_blank" rel="noreferrer"><i className="bi bi-tv" /><span>Telão</span></a>
         </nav>
         <div className="p-3 small" style={{ borderTop: '1px solid rgba(255,255,255,.08)', color: '#8fa3bf' }}>
           <div className="fw-semibold text-white text-truncate">{usuario?.nome}</div>

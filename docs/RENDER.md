@@ -15,7 +15,7 @@ fica na mesma origem HTTPS — sem CORS entre frontend e API.
 - Backend aceita `DATABASE_URL` (connection string interna do Render) e `RENDER_EXTERNAL_URL`
   (usada automaticamente em `APP_URL` e no CORS/Socket.IO).
 - O backend serve `frontend/dist` e faz fallback do SPA para rotas como `/admin/manual`, `/tablet`,
-  `/portal` e `/painel-plenario/:sessaoId`.
+  `/portal` e `/painel-plenario` (ou `/painel-plenario/:sessaoId`).
 
 ## 2. Deploy pelo Blueprint (mais simples)
 
@@ -89,7 +89,7 @@ defini-los manualmente, use a URL pública do serviço, ex.: `https://sigep.onre
 - **Manual do usuário**: `/admin/manual` (com botão **Baixar PDF do manual**)
 - **Saúde**: `/api/health`
 - **Modo tablet**: `/tablet`
-- **Telão**: `/painel-plenario/<id-da-sessao>`
+- **Telão**: `/painel-plenario` (sessão ao vivo) ou `/painel-plenario/<id-da-sessao>`
 - **Portal público**: `/portal`
 
 Credenciais do seed demonstrativo:

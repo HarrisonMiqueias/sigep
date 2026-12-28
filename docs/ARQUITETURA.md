@@ -9,7 +9,7 @@ O SIGEP é uma aplicação web institucional dividida em **backend** (API REST +
 |  Navegador                                                    |
 |   /admin/*                    Painel administrativo           |
 |   /tablet                     Acesso parlamentar               |
-|   /painel-plenario/:sessaoId  Telão do plenário (público)     |
+|   /painel-plenario[/:sessaoId] Telão do plenário (público)    |
 |   /portal, /portal/sessoes/:id  Portal público                |
 |   /login                      Acesso da equipe                |
 +------------------------------+--------------------------------+
@@ -201,13 +201,13 @@ frontend/src/
 │   │                        Estrutura, Materias, MateriaDetalhe, Usuarios, Perfis,
 │   │                        Relatorios, Auditoria, Configuracoes, Notificacoes
 │   ├── tablet/Tablet.jsx    Login parlamentar, presença, votação, discursos/apartes
-│   ├── telao/Telao.jsx      Telão do plenário (/painel-plenario/:sessaoId)
+│   ├── telao/Telao.jsx      Telão do plenário (/painel-plenario e /painel-plenario/:sessaoId)
 │   └── portal/              Portal.jsx e PortalSessao.jsx
 ├── hooks/, utils/format.js
 └── styles.css               Tema institucional, Bootstrap Icons (bi-*), estilos do telão
 ```
 
-- **Rotas**: `/` → redireciona para `/login` (acesso restrito); `/login`; `/tablet`; `/painel-plenario/:sessaoId`; `/portal`; `/portal/sessoes/:id`; `/admin/*` protegido por `RotaAdmin` (exige sessão administrativa; usuário só-vereador é redirecionado ao tablet).
+- **Rotas**: `/` → redireciona para `/login` (acesso restrito); `/login`; `/tablet`; `/painel-plenario` (sessão ao vivo) e `/painel-plenario/:sessaoId`; `/portal`; `/portal/sessoes/:id`; `/admin/*` protegido por `RotaAdmin` (exige sessão administrativa; usuário só-vereador é redirecionado ao tablet).
 - **Stack**: React 18, React Bootstrap + Bootstrap Icons, React Router 6, Axios, Socket.IO Client, Recharts. Sem `react-helmet-async` e sem `lucide-react`; ícones exclusivamente `bi-*`.
 - **Build**: Vite gera `frontend/dist` estático. Em desenvolvimento, `vite.config.js` faz proxy de `/api`, `/uploads` e `/socket.io` para `http://localhost:4000`.
 - **Estado**: dados oficiais sempre vêm da API; atualizações em tempo real apenas disparam refetch/atualização de estado. Componentes com tratamento explícito de carregamento, erro e vazio.
