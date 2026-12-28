@@ -1,5 +1,5 @@
 /**
- * Sinais sonoros do SIGEP (alertas de tempo e encerramento).
+ * Sinais sonoros do W2S (alertas de tempo e encerramento).
  * Usa a Web Audio API para não depender de arquivos de áudio externos.
  * O navegador só libera o áudio após uma interação do usuário; por isso
  * expomos `desbloquearAudio()` e um botão "Ativar som" no telão.

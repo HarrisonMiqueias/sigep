@@ -197,8 +197,8 @@ function TelaoSessao({ sessaoId }) {
   }, []);
 
   useEffect(() => {
-    document.title = painel?.sessao ? `${painel.sessao.tipoSigla || 'Sessão'} ${painel.sessao.numero}/${painel.sessao.ano} — SIGEP` : 'Telão — SIGEP';
-    return () => { document.title = 'SIGEP — Gestão Eletrônica do Plenário'; };
+    document.title = painel?.sessao ? `${painel.sessao.tipoSigla || 'Sessão'} ${painel.sessao.numero}/${painel.sessao.ano} — W2S` : 'Telão — W2S';
+    return () => { document.title = 'W2S — Gestão Eletrônica do Plenário'; };
   }, [painel?.sessao]);
 
   if (carregando && !painel) return <Carregando texto="Carregando painel do plenário..." />;

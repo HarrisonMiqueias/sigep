@@ -213,7 +213,7 @@ function TabletAtivo({ usuario, sair }) {
           <div className="tablet-topo-marca">
             <div className="tablet-topo-logo">S</div>
             <div className="tablet-topo-identidade">
-              <div className="fw-bold lh-1 tablet-topo-titulo">SIGEP · Tablet</div>
+              <div className="fw-bold lh-1 tablet-topo-titulo" style={{lineHeight:1.1}}><span style={{fontSize:'1.25em'}}>W2S</span><span className="d-block" style={{fontSize:'.72em', fontWeight:500, opacity:.9}}>Gestão Eletrônica do Plenário</span></div>
               <div className="small tablet-topo-usuario">{usuario?.nome}{usuario?.vereador?.partido_sigla ? ` · ${usuario.vereador.partido_sigla}` : ''}</div>
             </div>
           </div>

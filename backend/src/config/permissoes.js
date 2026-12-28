@@ -1,5 +1,5 @@
 /**
- * Catálogo oficial de permissões do SIGEP.
+ * Catálogo oficial de permissões do W2S.
  * Cada permissão protege uma operação no backend (nunca apenas um botão na tela).
  */
 export const CATALOGO_PERMISSOES = [

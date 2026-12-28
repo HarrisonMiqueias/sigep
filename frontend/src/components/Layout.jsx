@@ -136,10 +136,10 @@ export default function Layout() {
     <div className="admin-shell">
       <aside className={`admin-sidebar ${menuAberto ? 'aberta' : ''}`}>
         <div className="admin-marca">
-          <div className="escudo">S</div>
+          <div className="escudo">W</div>
           <div>
-            <strong>SIGEP</strong>
-            <small>{contexto?.instituicao?.sigla || 'Plenário eletrônico'}</small>
+            <strong style={{ fontSize: '1.55rem', lineHeight: 1, display: 'block' }}>W2S</strong>
+            <small style={{ fontSize: '.68rem', lineHeight: 1.25, marginTop: 2, display: 'block' }}>Gestão Eletrônica do Plenário</small>
           </div>
         </div>
         <nav className="admin-menu" aria-label="Menu administrativo">

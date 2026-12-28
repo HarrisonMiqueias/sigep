@@ -204,7 +204,7 @@ export async function executarSeedBase() {
           acao: 'sistema.instalacao',
           modulo: 'sistema',
           entidade: 'banco',
-          descricao: 'Instalação inicial do SIGEP concluída (seed base).',
+          descricao: 'Instalação inicial do W2S concluída (seed base).',
           dados: { permissoes: resultado.permissoes, perfis: PERFIS_PADRAO.length, versao: CONFIG_PADRAO.sistema.versao },
         },
         opts,

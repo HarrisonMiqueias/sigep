@@ -6,8 +6,8 @@ export const SECOES = [
     titulo: 'Visão geral e acesso ao sistema',
     caminho: '/login',
     imagem: '/manual/login.svg',
-    legenda: 'Tela de login do SIGEP.',
-    resumo: 'O SIGEP integra sessões plenárias, presença e quórum, votações auditáveis, discursos com cronômetro oficial, matérias e pauta, acesso parlamentar, telão, portal público, relatórios e auditoria em um único sistema. O que cada usuário enxerga depende do perfil e das permissões atribuídas.',
+    legenda: 'Tela de login do W2S.',
+    resumo: 'O W2S integra sessões plenárias, presença e quórum, votações auditáveis, discursos com cronômetro oficial, matérias e pauta, acesso parlamentar, telão, portal público, relatórios e auditoria em um único sistema. O que cada usuário enxerga depende do perfil e das permissões atribuídas.',
     passos: [
       'Acesse o sistema pelo endereço informado pela Câmara (ex.: http://servidor/login) e informe e-mail e senha. Equipe administrativa e parlamentares usam a mesma tela de login; cada perfil é direcionado ao ambiente correspondente.',
       'No primeiro acesso com senha temporária, o sistema exige a troca por uma senha forte: mínimo de 8 caracteres, com letras maiúsculas, minúsculas, número e símbolo.',
@@ -333,7 +333,7 @@ export const SECOES = [
     caminho: '/admin/usuarios e /admin/perfis',
     imagem: '/manual/usuarios.svg',
     legenda: 'Usuários, segurança da conta e matriz de permissões por perfil.',
-    resumo: 'Controle quem pode acessar o painel e o que cada perfil pode fazer. O SIGEP possui 53 permissões verificadas no backend em cada ação, e os perfis podem ser padronizados ou personalizados.',
+    resumo: 'Controle quem pode acessar o painel e o que cada perfil pode fazer. O W2S possui 53 permissões verificadas no backend em cada ação, e os perfis podem ser padronizados ou personalizados.',
     passos: [
       'Em “Usuários”, clique em “Novo usuário” e cadastre nome, e-mail, perfis e senha inicial ou deixe o sistema gerar uma senha temporária.',
       'Edite usuários para alterar dados e perfis, use “Redefinir senha” para gerar uma nova senha temporária ou desative/exclua contas quando permitido.',
@@ -408,7 +408,7 @@ export const SECOES = [
     numero: '17',
     icone: 'bi-question-circle',
     titulo: 'Perguntas frequentes e solução de problemas',
-    resumo: 'Respostas rápidas para as dúvidas mais comuns da operação do SIGEP.',
+    resumo: 'Respostas rápidas para as dúvidas mais comuns da operação do W2S.',
     faq: [
       { pergunta: 'Não consigo entrar no sistema.', resposta: 'Confira e-mail e senha. Após 5 tentativas erradas o acesso é bloqueado por 5 minutos. Se a senha foi redefinida pelo administrador, use a senha temporária e troque no primeiro acesso. Verifique também se o usuário não é exclusivamente vereador (nesse caso o acesso é pelo acesso parlamentar /tablet).' },
       { pergunta: 'A sessão não inicia.', resposta: 'O início não exige quórum, mas a sessão precisa estar agendada ou em preparação e seu perfil precisa da permissão sessoes.iniciar. Se o botão não aparecer, verifique suas permissões.' },

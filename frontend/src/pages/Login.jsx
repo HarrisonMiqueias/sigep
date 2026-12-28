@@ -84,8 +84,8 @@ export default function Login() {
               <i className="bi bi-cpu" />
             </div>
             <div>
-              <div className="login-marca-nome">SIGEP</div>
-              <div className="login-marca-sub">PLENÁRIO ELETRÔNICO</div>
+              <div className="login-marca-nome" style={{ fontSize: '2.4rem', lineHeight: 1, letterSpacing: '.04em' }}>W2S</div>
+              <div className="login-marca-sub" style={{ fontSize: '.78rem', marginTop: 4, letterSpacing: '.02em', textTransform: 'none' }}>Gestão Eletrônica do Plenário</div>
             </div>
           </div>
 
@@ -193,7 +193,7 @@ export default function Login() {
           </form>
 
           <div className="login-rodape">
-            SIGEP — Sistema Integrado de Gestão Eletrônica do Plenário
+            W2S — Gestão Eletrônica do Plenário
             <br />
             Ambiente seguro · Conexão protegida por HTTPS em produção
           </div>
