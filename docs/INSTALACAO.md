@@ -205,7 +205,7 @@ sudo /opt/sigep/scripts/healthcheck.sh --env /etc/sigep/sigep.env
 
 - O build do frontend (`dist/`) contém todos os assets (Bootstrap, Bootstrap Icons, fontes, JS/CSS) — nada é carregado de CDN.
 - O backend só depende do PostgreSQL local; relatórios (XLSX/PDF) e backups são gerados localmente.
-- Tablets e celulares parlamentares acessam `https://<nome-ou-ip-do-servidor>/tablet` e entram apenas com e-mail e senha; o telão acessa `/painel-plenario/<sessaoId>` e o portal `/portal`.
+- Tablets e celulares parlamentares acessam `https://<nome-ou-ip-do-servidor>/tablet`, são direcionados ao login e entram apenas com e-mail e senha; o telão acessa `/painel-plenario/<sessaoId>` e o portal `/portal`.
 - Para tablets Android em rede local, use um certificado da CA interna instalada no dispositivo ou um certificado público emitido para um domínio que resolva localmente (DNS interno).
 - O sistema funciona sem internet; apenas a emissão/renovação de certificados públicos e o envio de backups para fora exigem conectividade.
 

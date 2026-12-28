@@ -211,13 +211,13 @@ export const SECOES = [
     legenda: 'Interface do parlamentar: presença, votação, pronunciamentos e apartes.',
     resumo: 'O acesso parlamentar é a interface usada pelos vereadores no plenário, aberta em /tablet. Ele permite registrar presença, votar, acompanhar o pronunciamento em curso, solicitar e responder apartes e inscrever-se para falar, com atualização em tempo real.',
     passos: [
-      'Abra /tablet em qualquer tablet, celular ou computador e entre com e-mail e senha parlamentar. Não há código de ativação, segredo ou vínculo de aparelho.',
+      'Abra /tablet em qualquer tablet, celular ou computador; o sistema conduz à tela de login. Entre com e-mail e senha parlamentar e o acesso parlamentar é aberto automaticamente. Não há código de ativação, segredo ou vínculo de aparelho.',
       'A tela inicial mostra a sessão ativa, com etapa, local e situação, além de um cabeçalho fixo com logo, título e botão Sair.',
       'Em “Minha presença”, toque em “Registrar presença”. Durante a sessão é possível marcar “Saída temporária” e depois “Retornar à sessão”.',
       'Quando houver votação aberta, os botões SIM, NÃO e ABSTENÇÃO aparecem com o tempo restante. Toque uma única vez e aguarde a confirmação. Na votação secreta o comprovante não revela o teor; na simbólica não há botões de voto.',
       'Em “Pronunciamentos”, acompanhe o orador e o cronômetro, solicite aparte ao orador, responda autorizando ou negando apartes ao seu próprio pronunciamento e inscreva-se para falar escolhendo tipo e tempo.',
       'Na parte inferior, consulte “Votações desta sessão” com status e resultado (na secreta, apenas totais).',
-      'A tela se atualiza automaticamente por Socket.IO e se recupera sozinha após queda de rede ou recarregamento. O botão Sair encerra a sessão do parlamentar naquele aparelho.',
+      'A tela se atualiza automaticamente por Socket.IO e se recupera sozinha após queda de rede ou recarregamento. O botão Sair encerra a sessão do parlamentar e retorna à tela de login do sistema.',
     ],
     recursos: [
       { titulo: 'Presença', texto: 'Check-in pelo próprio parlamentar, com saída temporária e retorno; o operador também pode agir excepcionalmente com justificativa.' },

@@ -186,7 +186,7 @@ Credenciais principais:
 | Operador do Plenário | `operador@camara.local` | `Sigep@2026` |
 | Vereadores | `vereador1@camara.local` … `vereador9@camara.local` | `Sigep@2026`; acesso parlamentar em `/tablet` |
 
-**Acesso parlamentar**: abra `/tablet` no dispositivo (ou em uma janela anônima) e entre com o e-mail e a senha do parlamentar. Não há código de ativação, segredo ou vínculo de aparelho.
+**Acesso parlamentar**: abra `/tablet` no dispositivo (ou em uma janela anônima); o sistema conduz à tela de login. Entre com o e-mail e a senha do parlamentar e será aberto o acesso parlamentar. Não há código de ativação, segredo ou vínculo de aparelho.
 
 Roteiro de operação: [`docs/OPERACAO.md`](docs/OPERACAO.md).
 

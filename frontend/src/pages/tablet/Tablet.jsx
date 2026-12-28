@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import { api, mensagemErro } from '../../api/client.js';
 import { useAuth } from '../../contexts/AuthContext.jsx';
 import { useSessaoSocket } from '../../contexts/SocketContext.jsx';
@@ -6,7 +7,7 @@ import {
   formatarDataHora, formatarMs, formatarSegundos, rotulo,
 } from '../../utils/format.js';
 import { AvatarComFallback, Carregando, StatusBadge, Vazio } from '../../components/Comuns.jsx';
-import { Campo, Feedback } from '../../components/Ui.jsx';
+import { Feedback } from '../../components/Ui.jsx';
 
 const MSG_PRESENCA = {
   presenca: 'Presença registrada com sucesso.',
@@ -20,25 +21,7 @@ function formatarRestante(ms) {
 }
 
 export default function Tablet() {
-  const { usuario, autenticado, carregando, ehTablet, login, sair } = useAuth();
-  const [formLogin, setFormLogin] = useState({ email: '', senha: '' });
-  const [erroAuth, setErroAuth] = useState('');
-  const [ocupadoAuth, setOcupadoAuth] = useState(false);
-
-  const entrar = async (e) => {
-    e.preventDefault();
-    setErroAuth('');
-    if (!formLogin.email.trim() || !formLogin.senha) { setErroAuth('Informe e-mail e senha.'); return; }
-    setOcupadoAuth(true);
-    try {
-      await login({ email: formLogin.email.trim(), senha: formLogin.senha });
-      setFormLogin({ email: '', senha: '' });
-    } catch (err) {
-      setErroAuth(err.message || 'Não foi possível entrar.');
-    } finally {
-      setOcupadoAuth(false);
-    }
-  };
+  const { usuario, autenticado, carregando, ehTablet, sair } = useAuth();
 
   const sairTablet = async () => {
     await sair();
@@ -46,49 +29,8 @@ export default function Tablet() {
 
   if (carregando) return <Carregando texto="Verificando acesso parlamentar..." />;
 
-  if (!autenticado || !ehTablet) return (
-    <div className="tablet-login-fundo">
-      <div className="tablet-login-cartao">
-        <div className="tablet-login-marca">
-          <div className="tablet-login-escudo">S</div>
-          <div>
-            <strong>SIGEP</strong>
-            <small>Acesso parlamentar</small>
-          </div>
-        </div>
-        <h1 className="tablet-login-titulo">Entrar no acesso parlamentar</h1>
-        <p className="tablet-login-descricao">
-          Entre com seu e-mail e senha parlamentar fornecidos pela administração do SIGEP.
-        </p>
-        <Feedback erro={erroAuth} aoFecharErro={() => setErroAuth('')} />
-        <form onSubmit={entrar}>
-          <Campo rotulo="E-mail parlamentar" obrigatorio>
-            <input
-              type="email" className="form-control tablet-login-input" autoComplete="username"
-              inputMode="email" autoCapitalize="none" autoFocus
-              value={formLogin.email}
-              onChange={(e) => setFormLogin((f) => ({ ...f, email: e.target.value }))}
-            />
-          </Campo>
-          <Campo rotulo="Senha" obrigatorio>
-            <input
-              type="password" className="form-control tablet-login-input" autoComplete="current-password"
-              value={formLogin.senha}
-              onChange={(e) => setFormLogin((f) => ({ ...f, senha: e.target.value }))}
-            />
-          </Campo>
-          <button type="submit" className="btn btn-sigep w-100 tablet-login-btn" disabled={ocupadoAuth}>
-            {ocupadoAuth ? 'Entrando...' : 'Entrar'}
-          </button>
-        </form>
-        <div className="tablet-login-rodape">
-          <a href="/login">Painel administrativo</a>
-          <span aria-hidden="true">·</span>
-          <a href="/portal">Portal público</a>
-        </div>
-      </div>
-    </div>
-  );
+  if (!autenticado) return <Navigate to="/login" replace />;
+  if (!ehTablet) return <Navigate to="/admin" replace />;
 
   return (
     <TabletAtivo usuario={usuario} sair={sairTablet} />

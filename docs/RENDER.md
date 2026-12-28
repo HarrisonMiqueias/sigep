@@ -100,7 +100,7 @@ Credenciais do seed demonstrativo:
 | Operador do Plenário | `operador@camara.local` | `Sigep@2026` |
 | Vereadores | `vereador1@camara.local` … `vereador9@camara.local` | `Sigep@2026` |
 
-Os parlamentares entram em `/tablet` diretamente com e-mail e senha (usuários `vereador1..9@camara.local`, senha `Sigep@2026` no ambiente demonstrativo). Não há códigos de ativação nem vínculo de aparelhos.
+Os parlamentares acessam `/tablet`, são direcionados à tela de login e entram com e-mail e senha (usuários `vereador1..9@camara.local`, senha `Sigep@2026` no ambiente demonstrativo); o sistema abre o acesso parlamentar. Não há códigos de ativação nem vínculo de aparelhos.
 
 ## 5. Limitações do plano gratuito
 

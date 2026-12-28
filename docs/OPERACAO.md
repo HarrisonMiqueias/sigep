@@ -98,10 +98,10 @@ Em `/admin/sessoes/:id` → **Discursos** (ou `/admin/discursos`), com a sessão
 ## 3. Acesso parlamentar (passo a passo)
 
 1. Não há cadastro de tablets, códigos de ativação, bloqueio ou vínculo de aparelho.
-2. O parlamentar abre `https://<servidor>/tablet` em qualquer tablet, celular ou computador.
-3. Informa **e-mail e senha parlamentar** fornecidos pela administração e entra diretamente.
+2. O parlamentar abre `https://<servidor>/tablet` em qualquer tablet, celular ou computador; o sistema conduz à tela de login.
+3. Informa **e-mail e senha parlamentar** fornecidos pela administração; o sistema abre automaticamente o acesso parlamentar.
 4. A administração pode desativar o usuário, redefinir a senha ou encerrar sessões em **Usuários** e **Perfis e permissões** quando necessário.
-5. Para trocar de parlamentar no mesmo aparelho, basta clicar em **Sair** e fazer novo login.
+5. Ao clicar em **Sair**, o parlamentar retorna à tela de login comum do sistema para um novo acesso.
 
 > Use janelas/perfis separados do navegador para a equipe e para os parlamentares quando usar o mesmo computador: o cookie de refresh é compartilhado entre abas do mesmo perfil.
 
