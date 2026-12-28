@@ -210,7 +210,7 @@ frontend/src/
 └── styles.css               Tema institucional, Bootstrap Icons (bi-*), estilos do telão
 ```
 
-- **Rotas**: `/` → portal; `/login`; `/tablet`; `/painel-plenario/:sessaoId`; `/portal`; `/portal/sessoes/:id`; `/admin/*` protegido por `RotaAdmin` (exige sessão administrativa; usuário só-vereador é redirecionado ao tablet).
+- **Rotas**: `/` → redireciona para `/login` (acesso restrito); `/login`; `/tablet`; `/painel-plenario/:sessaoId`; `/portal`; `/portal/sessoes/:id`; `/admin/*` protegido por `RotaAdmin` (exige sessão administrativa; usuário só-vereador é redirecionado ao tablet).
 - **Stack**: React 18, React Bootstrap + Bootstrap Icons, React Router 6, Axios, Socket.IO Client, Recharts. Sem `react-helmet-async` e sem `lucide-react`; ícones exclusivamente `bi-*`.
 - **Build**: Vite gera `frontend/dist` estático. Em desenvolvimento, `vite.config.js` faz proxy de `/api`, `/uploads` e `/socket.io` para `http://localhost:4000`.
 - **Estado**: dados oficiais sempre vêm da API; atualizações em tempo real apenas disparam refetch/atualização de estado. Componentes com tratamento explícito de carregamento, erro e vazio.

@@ -56,6 +56,7 @@ auditoria encadeada por hash — com regras de negócio e dados reais no Postgre
 
 ```
 Navegador (React + Vite)
+  ├─ /                  Redireciona para /login (acesso restrito)
   ├─ /admin/*          Painel administrativo (Admin, Operador, Presidente, Secretaria...)
   ├─ /tablet           Tablet do vereador (Tablet / Android/Chrome)
   ├─ /painel-plenario/:sessaoId   Telão (rota pública)

@@ -44,7 +44,7 @@ export default function App() {
     <AuthProvider>
       <SocketProvider>
         <Routes>
-          <Route path="/" element={<Portal />} />
+          <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<Login />} />
           <Route path="/tablet" element={<Tablet />} />
           <Route path="/painel-plenario/:sessaoId" element={<Telao />} />
