@@ -175,11 +175,11 @@ a { color: var(--sigep-info); }
   flex: 0 0 52%;
   background: linear-gradient(160deg, #2a6ab5 0%, #1f5a9a 55%, #184a82 100%);
   color: #fff;
-  padding: 52px 56px;
+  padding: 40px 52px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 32px;
+  gap: 24px;
   min-height: 100vh;
   min-height: 100dvh;
 }
@@ -191,9 +191,9 @@ a { color: var(--sigep-info); }
 .login-escudo i { font-size: 24px; color: #f3c94b; }
 .login-marca-nome { font-weight: 800; font-size: 20px; letter-spacing: 1px; line-height: 1.1; }
 .login-marca-sub { font-size: 12px; color: #9fb3cd; letter-spacing: 0.6px; margin-top: 2px; }
-.login-titulo { font-size: 38px; font-weight: 800; line-height: 1.12; margin: 46px 0 16px; color: #ffffff; }
+.login-titulo { font-size: 34px; font-weight: 800; line-height: 1.15; margin: 28px 0 14px; color: #ffffff; }
 .login-descricao { color: #d7e6f7; font-size: 16px; line-height: 1.65; max-width: 520px; margin: 0; }
-.login-recursos { display: flex; flex-direction: column; gap: 14px; margin-top: 36px; }
+.login-recursos { display: flex; flex-direction: column; gap: 12px; margin-top: 24px; }
 .login-recurso {
   display: flex; gap: 12px; align-items: flex-start;
   font-size: 14px; color: #e4edf8; line-height: 1.5;

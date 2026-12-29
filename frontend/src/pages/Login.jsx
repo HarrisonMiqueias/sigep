@@ -86,18 +86,15 @@ export default function Login() {
 
           <h1 className="login-titulo">O plenário da sua Câmara,<br />mais ágil e transparente.</h1>
           <p className="login-descricao">
-            O W2E transforma a rotina legislativa em uma experiência moderna: mais organização nas sessões,
-            mais segurança nas decisões e mais transparência para a população.
+            Mais organização nas sessões, mais segurança nas decisões e mais transparência para a população.
           </p>
 
           <div className="login-recursos">
             {[
-              { icone: 'bi-calendar2-check', texto: 'Sessões organizadas do início ao fim, com pauta e ordem do dia sempre sob controle' },
-              { icone: 'bi-person-check', texto: 'Presença e quórum em tempo real para decisões com mais segurança' },
-              { icone: 'bi-check2-square', texto: 'Votações rápidas e confiáveis: nominal, simbólica, secreta ou em bloco' },
-              { icone: 'bi-mic', texto: 'Discursos e apartes com cronômetro oficial, sem improvisos' },
-              { icone: 'bi-tv', texto: 'Telão do plenário e portal público para aproximar a Câmara do cidadão' },
-              { icone: 'bi-file-earmark-bar-graph', texto: 'Atas, relatórios e registros completos para uma gestão transparente' },
+              { icone: 'bi-calendar2-check', texto: 'Sessões, pauta e ordem do dia organizadas' },
+              { icone: 'bi-check2-square', texto: 'Votações rápidas, seguras e com resultado automático' },
+              { icone: 'bi-mic', texto: 'Discursos e apartes com cronômetro oficial' },
+              { icone: 'bi-tv', texto: 'Telão e portal público para acompanhar o plenário' },
             ].map((item) => (
               <div key={item.icone} className="login-recurso">
                 <i className={`bi ${item.icone}`} />
