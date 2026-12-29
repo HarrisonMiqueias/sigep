@@ -211,7 +211,6 @@ function TabletAtivo({ usuario, sair }) {
       <header className="tablet-topo">
         <div className="tablet-topo-conteudo">
           <div className="tablet-topo-marca">
-            <div className="tablet-topo-logo">S</div>
             <div className="tablet-topo-identidade">
               <div className="fw-bold lh-1 tablet-topo-titulo d-flex flex-column align-items-start" style={{lineHeight:1.1, gap: 2}}>
                 <img src="/logo.png" alt="W2E" style={{ width: 52, height: 52, objectFit: 'contain', display: 'block' }} />
