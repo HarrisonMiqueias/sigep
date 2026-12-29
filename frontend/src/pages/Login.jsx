@@ -77,47 +77,13 @@ export default function Login() {
 
   return (
     <div className="login-fundo">
-      <aside className="login-lateral">
-        <div className="login-conteudo">
-          <div className="login-marca" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4, width: '100%' }}>
-            <img src="/logo.png" alt="W2E" style={{ width: '100%', maxWidth: 280, height: 'auto', objectFit: 'contain', display: 'block' }} />
-            <div className="login-marca-sub" style={{ fontSize: '.92rem', marginTop: 0, letterSpacing: '.06em', textTransform: 'uppercase', color: '#eaf3ff', fontWeight: 600, lineHeight: 1.3, whiteSpace: 'nowrap' }}>Gestão Eletrônica do Plenário</div>
-          </div>
-
-          <h1 className="login-titulo">Gestão eletrônica<br />do plenário.</h1>
-          <p className="login-descricao">
-            Votação nominal, simbólica, secreta e em bloco com apuração auditável, discursos com cronômetro
-            oficial, presença dos parlamentares e telão integrado — tudo sobre PostgreSQL.
-          </p>
-
-          <div className="login-recursos">
-            {[
-              { icone: 'bi-shield-lock', texto: 'Sessões com JWT (15 min), refresh rotativo e CSRF' },
-              { icone: 'bi-clock-history', texto: 'Trilha de auditoria encadeada por hash SHA-256' },
-              { icone: 'bi-wifi', texto: 'Tempo real via Socket.IO com reconexão automática' },
-              { icone: 'bi-database-check', texto: 'Backups e recuperação com dados reais' },
-            ].map((item) => (
-              <div key={item.icone} className="login-recurso">
-                <i className={`bi ${item.icone}`} />
-                <span>{item.texto}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="login-lateral-rodape">
-          <div className="login-status">
-            <span className={`login-status-ponto ${saude.carregando ? 'carregando' : saude.ok ? 'ok' : 'falha'}`} />
-            <span>{statusSaude}</span>
-          </div>
-          <div className="login-aviso">
-            Acesso restrito. Todos os acessos são registrados em auditoria.
-          </div>
-        </div>
-      </aside>
-
       <main className="login-painel">
         <div className="login-caixa">
+          <div className="login-marca-login">
+            <img src="/logo.png" alt="W2E" className="login-logo" />
+            <div className="login-marca-sub">Gestão Eletrônica do Plenário</div>
+          </div>
+
           <div className="login-cabecalho">
             <div className="login-sobrescrito">ACESSO AO SISTEMA</div>
             <h2 className="login-titulo-form">Entrar no sistema</h2>
@@ -188,9 +154,11 @@ export default function Login() {
           </form>
 
           <div className="login-rodape">
-            W2E — Gestão Eletrônica do Plenário
-            <br />
-            Ambiente seguro · Conexão protegida por HTTPS em produção
+            <div className="login-status">
+              <span className={`login-status-ponto ${saude.carregando ? 'carregando' : saude.ok ? 'ok' : 'falha'}`} />
+              <span>{statusSaude}</span>
+            </div>
+            <div style={{ marginTop: 8 }}>W2E — Gestão Eletrônica do Plenário</div>
           </div>
         </div>
       </main>
