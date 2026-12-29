@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { asyncHandler, badRequest, notFound } from '../utils/errors.js';
+import { asyncHandler, badRequest, notFound, forbidden } from '../utils/errors.js';
 import { paginacao, respostaLista, texto } from '../utils/helpers.js';
 import { validar } from '../middleware/validate.js';
 import { authenticate, exigirPermissao } from '../middleware/auth.js';
@@ -80,7 +80,8 @@ router.put('/:id/ata', authenticate, exigirPermissao('sessoes.editar', 'sessoes.
   res.json(await atualizarAta(idParam(req), req.body || {}, req.user, meta(req)));
 }));
 
-router.delete('/:id', authenticate, exigirPermissao('sessoes.excluir'), asyncHandler(async (req, res) => {
+router.delete('/:id', authenticate, asyncHandler(async (req, res) => {
+  if (!req.user?.superadmin) throw forbidden('SOMENTE_SUPERADMIN', 'Somente o superadministrador pode excluir sessões.');
   res.json(await excluirSessao(idParam(req), req.user, meta(req)));
 }));
 

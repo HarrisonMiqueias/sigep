@@ -26,7 +26,7 @@ function linhaDataSessao(s) {
 }
 
 export default function Sessoes() {
-  const { temPermissao } = useAuth();
+  const { temPermissao, usuario } = useAuth();
   const navigate = useNavigate();
   const [lista, setLista] = useState({ itens: [], total: 0, totalPaginas: 1 });
   const [filtros, setFiltros] = useState({ situacao: '', texto: '' });
@@ -46,7 +46,7 @@ export default function Sessoes() {
 
   const podeCriar = temPermissao('sessoes.criar');
   const podeEditar = temPermissao('sessoes.editar');
-  const podeExcluir = temPermissao('sessoes.excluir');
+  const podeExcluir = Boolean(usuario?.superadmin);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -160,11 +160,17 @@ export default function Sessoes() {
   };
 
   const excluir = async (s) => {
-    if (!window.confirm(`Excluir a sessão ${s.tipo_sigla || ''} nº ${s.numero}/${s.ano}?`)) return;
+    const nome = `${s.tipo_sigla || 'Sessão'} nº ${s.numero}/${s.ano}`;
+    if (!window.confirm(`Excluir definitivamente a sessão ${nome}?\n\nEsta ação é permanente e removerá todos os dados relacionados à sessão (presenças, pauta, votações, votos, discursos, ocorrências e registros vinculados).`)) return;
+    const confirmacao = window.prompt(`Para confirmar a exclusão definitiva de ${nome}, digite EXCLUIR:`);
+    if (confirmacao !== 'EXCLUIR') {
+      if (confirmacao !== null) setErro('Confirmação inválida. A sessão não foi excluída.');
+      return;
+    }
     setErro(''); setSucesso('');
     try {
       await api.delete(`/sessoes/${s.id}`);
-      setSucesso('Sessão excluída.');
+      setSucesso('Sessão excluída definitivamente.');
       await carregar();
     } catch (e) {
       setErro(mensagemErro(e, 'Não foi possível excluir a sessão.'));
@@ -249,8 +255,8 @@ export default function Sessoes() {
                         {podeEditar && ['agendada', 'em_preparacao'].includes(s.situacao) ? (
                           <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => abrirEdicao(s)} title="Editar"><i className="bi bi-pencil" /></button>
                         ) : null}
-                        {podeExcluir && ['agendada', 'em_preparacao'].includes(s.situacao) ? (
-                          <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => excluir(s)} title="Excluir"><i className="bi bi-trash" /></button>
+                        {podeExcluir ? (
+                          <button type="button" className="btn btn-sm btn-outline-danger" onClick={() => excluir(s)} title="Excluir definitivamente (superadmin)"><i className="bi bi-trash" /></button>
                         ) : null}
                       </div>
                     </td>

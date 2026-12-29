@@ -302,19 +302,115 @@ export async function atualizarAta(id, { ata }, user, meta = {}) {
 }
 
 export async function excluirSessao(id, user, meta = {}) {
+  if (!user?.superadmin) {
+    throw forbidden('SOMENTE_SUPERADMIN', 'Somente o superadministrador pode excluir sessões.');
+  }
+
   await sequelize.transaction(async (t) => {
-    const s = await q1('SELECT * FROM sessoes WHERE id = $1 AND excluido_em IS NULL FOR UPDATE', [id], { transaction: t });
+    const opts = { transaction: t };
+    const s = await q1('SELECT * FROM sessoes WHERE id = $1 FOR UPDATE', [id], opts);
     if (!s) throw notFound('SESSAO_NAO_ENCONTRADA', 'Sessão não encontrada.');
-    if (!['agendada', 'em_preparacao', 'cancelada'].includes(s.situacao)) {
-      throw conflict('SESSAO_NAO_EXCLUIVEL', 'Sessões realizadas ou em andamento não podem ser excluídas (preservação do histórico).');
-    }
-    await exec('UPDATE sessoes SET excluido_em = now() WHERE id = $1', [id], { transaction: t });
+
+    // Auditoria da exclusão definitiva antes da remoção (tabela auditoria é append-only; INSERT permitido).
     await auditar(
-      { usuario: user, acao: 'sessao.excluida', modulo: 'sessoes', entidade: 'sessao', entidadeId: id, sessaoId: id,
-        descricao: `Sessão excluída: ${s.titulo}.`, dados: { numero: s.numero, ano: s.ano, data: s.data }, ip: meta.ip, userAgent: meta.userAgent },
-      { transaction: t },
+      {
+        usuario: user,
+        acao: 'sessao.excluida_definitiva',
+        modulo: 'sessoes',
+        entidade: 'sessao',
+        entidadeId: id,
+        sessaoId: id,
+        descricao: `Sessão excluída definitivamente pelo superadministrador: ${s.titulo}.`,
+        dados: { numero: s.numero, ano: s.ano, data: s.data, situacao: s.situacao, titulo: s.titulo },
+        ip: meta.ip,
+        userAgent: meta.userAgent,
+      },
+      opts,
     );
+
+    // Tabelas append-only/protegidas precisam ter gatilhos desabilitados para purge definitivo.
+    // A exclusão é restrita ao superadmin e já foi auditada acima.
+    const triggers = [
+      ['auditoria', 'trg_append_only'],
+      ['auditoria', 'trg_append_only_truncate'],
+      ['auditoria', 'trg_auditoria_sem_delete'],
+      ['auditoria', 'trg_auditoria_sem_truncate'],
+      ['votacao_eventos', 'trg_append_only'],
+      ['votacao_eventos', 'trg_append_only_truncate'],
+      ['votacao_votos', 'trg_append_only'],
+      ['votacao_votos', 'trg_append_only_truncate'],
+      ['votos_sigilosos', 'trg_append_only'],
+      ['votos_sigilosos', 'trg_append_only_truncate'],
+      ['discurso_eventos', 'trg_append_only'],
+      ['discurso_eventos', 'trg_append_only_truncate'],
+      ['sessao_eventos', 'trg_append_only'],
+      ['sessao_eventos', 'trg_append_only_truncate'],
+      ['sessao_presenca_eventos', 'trg_append_only'],
+      ['sessao_presenca_eventos', 'trg_append_only_truncate'],
+      ['materias_tramitacoes', 'trg_append_only'],
+      ['materias_tramitacoes', 'trg_append_only_truncate'],
+      ['votacao_resultados', 'trg_proteger_resultado'],
+      ['votacao_resultados', 'trg_proteger_resultado_truncate'],
+    ];
+    for (const [tabela, trigger] of triggers) {
+      await exec(`ALTER TABLE ${tabela} DISABLE TRIGGER ${trigger}`, [], opts);
+    }
+
+    // Remove referências que não são CASCADE da sessão.
+    await exec(
+      `DELETE FROM materias_tramitacoes
+        WHERE sessao_id = $1
+           OR votacao_id IN (SELECT id FROM votacoes WHERE sessao_id = $1)`,
+      [id],
+      opts,
+    );
+    await exec('UPDATE votacoes SET votacao_origem_id = NULL WHERE sessao_id = $1 AND votacao_origem_id IS NOT NULL', [id], opts);
+
+    // Remove filhos de votação/discurso explicitamente (também cobertos por cascade, mas deixa intenção clara).
+    await exec(`DELETE FROM votacao_eventos WHERE votacao_id IN (SELECT id FROM votacoes WHERE sessao_id = $1)`, [id], opts);
+    await exec(`DELETE FROM votacao_votos WHERE votacao_id IN (SELECT id FROM votacoes WHERE sessao_id = $1)`, [id], opts);
+    await exec(`DELETE FROM votos_sigilosos WHERE votacao_id IN (SELECT id FROM votacoes WHERE sessao_id = $1)`, [id], opts);
+    await exec(`DELETE FROM votacao_resultados WHERE votacao_id IN (SELECT id FROM votacoes WHERE sessao_id = $1)`, [id], opts);
+    await exec(`DELETE FROM votacao_participantes WHERE votacao_id IN (SELECT id FROM votacoes WHERE sessao_id = $1)`, [id], opts);
+    await exec(`DELETE FROM votacao_regras WHERE votacao_id IN (SELECT id FROM votacoes WHERE sessao_id = $1)`, [id], opts);
+    await exec(`DELETE FROM votacao_materias WHERE votacao_id IN (SELECT id FROM votacoes WHERE sessao_id = $1)`, [id], opts);
+    await exec(`DELETE FROM votacoes WHERE sessao_id = $1`, [id], opts);
+
+    await exec(`DELETE FROM discurso_apartes WHERE discurso_id IN (SELECT id FROM discursos WHERE sessao_id = $1)`, [id], opts);
+    await exec(`DELETE FROM discurso_eventos WHERE discurso_id IN (SELECT id FROM discursos WHERE sessao_id = $1)`, [id], opts);
+    await exec(`DELETE FROM discursos WHERE sessao_id = $1`, [id], opts);
+    await exec(`DELETE FROM discurso_inscricoes WHERE sessao_id = $1`, [id], opts);
+
+    await exec(`DELETE FROM pauta_itens WHERE pauta_id IN (SELECT id FROM pautas WHERE sessao_id = $1)`, [id], opts);
+    await exec(`DELETE FROM pautas WHERE sessao_id = $1`, [id], opts);
+
+    await exec('DELETE FROM sessao_presenca_eventos WHERE sessao_id = $1', [id], opts);
+    await exec('DELETE FROM sessao_presencas WHERE sessao_id = $1', [id], opts);
+    await exec('DELETE FROM sessao_participantes WHERE sessao_id = $1', [id], opts);
+    await exec('DELETE FROM sessao_secretarios WHERE sessao_id = $1', [id], opts);
+    await exec('DELETE FROM sessao_ocorrencias WHERE sessao_id = $1', [id], opts);
+    await exec('DELETE FROM sessao_eventos WHERE sessao_id = $1', [id], opts);
+    await exec('DELETE FROM sessao_etapas WHERE sessao_id = $1', [id], opts);
+
+    // Remove notificações que referenciam a sessão no payload JSON.
+    await exec(
+      `DELETE FROM notificacoes
+        WHERE (dados ->> 'sessaoId') = $1
+           OR (dados ->> 'sessao_id') = $1`,
+      [String(id)],
+      opts,
+    );
+
+    // Mantém registro de auditoria da exclusão, mas remove demais auditorias da sessão.
+    await exec("DELETE FROM auditoria WHERE sessao_id = $1 AND acao <> 'sessao.excluida_definitiva'", [id], opts);
+
+    await exec('DELETE FROM sessoes WHERE id = $1', [id], opts);
+
+    for (const [tabela, trigger] of triggers) {
+      await exec(`ALTER TABLE ${tabela} ENABLE TRIGGER ${trigger}`, [], opts);
+    }
   });
+
   emitirSessao(id, 'sessao:excluida', { sessaoId: id });
   return { ok: true };
 }
