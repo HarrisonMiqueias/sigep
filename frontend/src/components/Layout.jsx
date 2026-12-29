@@ -159,11 +159,6 @@ export default function Layout() {
           <a href="/portal" target="_blank" rel="noreferrer"><i className="bi bi-globe2" /><span>Portal público</span></a>
           <a href="/painel-plenario" target="_blank" rel="noreferrer"><i className="bi bi-tv" /><span>Telão</span></a>
         </nav>
-        <div className="p-3 small" style={{ borderTop: '1px solid rgba(255,255,255,.08)', color: '#8fa3bf' }}>
-          <div className="fw-semibold text-white text-truncate">{usuario?.nome}</div>
-          <div className="text-truncate">{usuario?.email}</div>
-          <div className="mt-1" style={{ fontSize: '.72rem' }}>{(usuario?.perfis || []).join(', ')}</div>
-        </div>
       </aside>
       {menuAberto ? <div className="admin-overlay" onClick={() => setMenuAberto(false)} role="presentation" /> : null}
 
@@ -179,6 +174,10 @@ export default function Layout() {
             <span className={`etiqueta ${conectado ? 'etiqueta-sucesso' : 'etiqueta-perigo'} d-none d-md-inline-flex`} title="Conexão em tempo real">
               <i className={`bi ${conectado ? 'bi-wifi' : 'bi-wifi-off'}`} /> {conectado ? 'Tempo real' : 'Sem tempo real'}
             </span>
+            <div className="admin-topbar-usuario" title={usuario?.email || usuario?.nome || ''}>
+              <div className="nome">{usuario?.nome}</div>
+              <div className="email">{usuario?.email}</div>
+            </div>
             <div className="position-relative">
               <button type="button" className="btn btn-sm btn-outline-secondary notif-sino" onClick={() => { setPainelNotif((v) => !v); carregarNotificacoes(); }} aria-label="Notificações">
                 <i className="bi bi-bell" />
