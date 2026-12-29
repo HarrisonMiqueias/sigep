@@ -212,8 +212,8 @@ function TabletAtivo({ usuario, sair }) {
         <div className="tablet-topo-conteudo">
           <div className="tablet-topo-marca">
             <div className="tablet-topo-identidade">
-              <div className="fw-bold lh-1 tablet-topo-titulo d-flex flex-column align-items-start" style={{lineHeight:1, gap: 0}}>
-                <img src="/logo.png" alt="W2E" style={{ width: 96, height: 96, objectFit: 'contain', display: 'block', marginBottom: -24 }} />
+              <div className="fw-bold lh-1 tablet-topo-titulo d-flex flex-column align-items-start" style={{lineHeight:1, gap: 2}}>
+                <img src="/logo.png" alt="W2E" style={{ width: 150, height: 'auto', objectFit: 'contain', display: 'block' }} />
                 <span className="d-block" style={{fontSize:'.56em', fontWeight:700, opacity:.95, letterSpacing: '.04em', textTransform: 'uppercase', whiteSpace: 'nowrap'}}>Gestão Eletrônica do Plenário</span>
               </div>
               <div className="small tablet-topo-usuario">{usuario?.nome}{usuario?.vereador?.partido_sigla ? ` · ${usuario.vereador.partido_sigla}` : ''}</div>
