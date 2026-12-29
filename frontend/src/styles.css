@@ -348,7 +348,9 @@ a { color: var(--sigep-info); }
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
-  margin-right: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 .admin-topbar-usuario { min-width: 0; max-width: 220px; text-align: right; line-height: 1.15; }
 .admin-topbar-usuario .nome { font-size: 0.82rem; font-weight: 700; color: var(--sigep-texto); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

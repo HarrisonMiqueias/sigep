@@ -167,10 +167,9 @@ export default function Layout() {
             <button type="button" className="btn btn-sm btn-outline-secondary d-lg-none" onClick={() => setMenuAberto((v) => !v)} aria-label="Abrir menu">
               <i className="bi bi-list" />
             </button>
-            <span className="text-truncate">{titulo}</span>
+            <span className="admin-topbar-sistema">Gestão Eletrônica do Plenário</span>
           </div>
           <div className="admin-topbar-acoes">
-            <span className="admin-topbar-sistema d-none d-md-inline">Gestão Eletrônica do Plenário</span>
             <span className={`etiqueta ${conectado ? 'etiqueta-sucesso' : 'etiqueta-perigo'} d-none d-md-inline-flex`} title="Conexão em tempo real">
               <i className={`bi ${conectado ? 'bi-wifi' : 'bi-wifi-off'}`} /> {conectado ? 'Tempo real' : 'Sem tempo real'}
             </span>
