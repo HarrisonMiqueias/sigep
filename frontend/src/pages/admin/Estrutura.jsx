@@ -86,7 +86,7 @@ function Partidos() {
   const [sucesso, setSucesso] = useState('');
   const [modal, setModal] = useState(false);
   const [editando, setEditando] = useState(null);
-  const [form, setForm] = useState({ nome: '', sigla: '', numero: '', cor: '#0b2545', ativo: true });
+  const [form, setForm] = useState({ nome: '', sigla: '', numero: '', cor: '#1a4f8a', ativo: true });
   const [erroForm, setErroForm] = useState('');
   const [salvando, setSalvando] = useState(false);
 
@@ -102,10 +102,10 @@ function Partidos() {
 
   useEffect(() => { carregar(); }, [carregar]);
 
-  const abrirNovo = () => { setEditando(null); setForm({ nome: '', sigla: '', numero: '', cor: '#0b2545', ativo: true }); setErroForm(''); setModal(true); };
+  const abrirNovo = () => { setEditando(null); setForm({ nome: '', sigla: '', numero: '', cor: '#1a4f8a', ativo: true }); setErroForm(''); setModal(true); };
   const abrirEdicao = (p) => {
     setEditando(p);
-    setForm({ nome: p.nome || '', sigla: p.sigla || '', numero: p.numero ?? '', cor: p.cor || '#0b2545', ativo: p.ativo !== false });
+    setForm({ nome: p.nome || '', sigla: p.sigla || '', numero: p.numero ?? '', cor: p.cor || '#1a4f8a', ativo: p.ativo !== false });
     setErroForm(''); setModal(true);
   };
   const salvar = async (e) => {
@@ -173,7 +173,7 @@ function Partidos() {
           <div className="row g-2">
             <Campo rotulo="Sigla" className="col-md-4" obrigatorio><input className="form-control text-uppercase" maxLength={20} value={form.sigla} onChange={(e) => setForm((f) => ({ ...f, sigla: e.target.value }))} /></Campo>
             <Campo rotulo="Número" className="col-md-4" obrigatorio dica="1 a 99"><input type="number" min="1" max="99" className="form-control" value={form.numero} onChange={(e) => setForm((f) => ({ ...f, numero: e.target.value }))} /></Campo>
-            <Campo rotulo="Cor" className="col-md-4"><input type="color" className="form-control form-control-color" value={form.cor || '#0b2545'} onChange={(e) => setForm((f) => ({ ...f, cor: e.target.value }))} /></Campo>
+            <Campo rotulo="Cor" className="col-md-4"><input type="color" className="form-control form-control-color" value={form.cor || '#1a4f8a'} onChange={(e) => setForm((f) => ({ ...f, cor: e.target.value }))} /></Campo>
             <Campo rotulo="Nome do partido" className="col-12" obrigatorio><input className="form-control" maxLength={160} value={form.nome} onChange={(e) => setForm((f) => ({ ...f, nome: e.target.value }))} /></Campo>
             <div className="col-12"><div className="form-check"><input id="partido-ativo" type="checkbox" className="form-check-input" checked={form.ativo} onChange={(e) => setForm((f) => ({ ...f, ativo: e.target.checked }))} /><label htmlFor="partido-ativo" className="form-check-label">Partido ativo</label></div></div>
           </div>

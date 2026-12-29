@@ -135,12 +135,9 @@ export default function Layout() {
   return (
     <div className="admin-shell">
       <aside className={`admin-sidebar ${menuAberto ? 'aberta' : ''}`}>
-        <div className="admin-marca">
-          <div className="escudo">W</div>
-          <div>
-            <strong style={{ fontSize: '1.55rem', lineHeight: 1, display: 'block' }}>W2S</strong>
-            <small style={{ fontSize: '.68rem', lineHeight: 1.25, marginTop: 2, display: 'block' }}>Gestão Eletrônica do Plenário</small>
-          </div>
+        <div className="admin-marca" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4 }}>
+          <img src="/logo.png" alt="W2E" style={{ width: '100%', maxWidth: 190, height: 'auto', objectFit: 'contain', display: 'block' }} />
+          <small style={{ fontSize: '.62rem', lineHeight: 1.35, display: 'block', color: '#eaf3ff', fontWeight: 600, letterSpacing: '.05em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>Gestão Eletrônica do Plenário</small>
         </div>
         <nav className="admin-menu" aria-label="Menu administrativo">
           {MENU.map((g) => {

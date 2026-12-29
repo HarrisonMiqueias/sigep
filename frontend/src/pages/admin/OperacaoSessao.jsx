@@ -296,7 +296,7 @@ export default function OperacaoSessao() {
         </div>
       </div>
 
-      <div className="sigep-card mb-3" style={{ background: 'linear-gradient(160deg, #0b2545 0%, #123a66 55%, #1a4f8a 100%)', color: '#fff', border: 'none' }}>
+      <div className="sigep-card mb-3" style={{ background: 'linear-gradient(160deg, #1a4f8a 0%, #24609a 55%, #1a4f8a 100%)', color: '#fff', border: 'none' }}>
         <div className="sigep-card-body">
           <div className="d-flex justify-content-between align-items-start gap-3 flex-wrap">
             <div style={{ minWidth: 0 }}>
@@ -401,7 +401,7 @@ export default function OperacaoSessao() {
                           }
                         }}
                         className="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2 px-0"
-                        style={{ background: atual ? '#eef4fb' : undefined, borderLeft: atual ? '3px solid #0b2545' : '3px solid transparent', paddingLeft: 12 }}
+                        style={{ background: atual ? '#eef4fb' : undefined, borderLeft: atual ? '3px solid #1a4f8a' : '3px solid transparent', paddingLeft: 12 }}
                         title={atual ? 'Etapa atual' : 'Clique para definir como etapa atual'}
                       >
                         <span className={atual ? 'fw-semibold' : ''}>
@@ -421,7 +421,7 @@ export default function OperacaoSessao() {
             <div className="sigep-card mb-3"><div className="sigep-card-body"><Vazio icone="bi-list-check" titulo="Nenhuma etapa configurada" /></div></div>
           )}
 
-          <div className="sigep-card" style={{ background: 'linear-gradient(160deg, #0b2545 0%, #123a66 55%, #1a4f8a 100%)', color: '#fff', border: 'none' }}>
+          <div className="sigep-card" style={{ background: 'linear-gradient(160deg, #1a4f8a 0%, #24609a 55%, #1a4f8a 100%)', color: '#fff', border: 'none' }}>
             <div className="sigep-card-header" style={{ borderBottomColor: 'rgba(255,255,255,.15)' }}>
               <h5 style={{ color: '#fff' }}>Telão do plenário</h5>
             </div>

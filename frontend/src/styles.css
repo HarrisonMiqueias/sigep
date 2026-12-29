@@ -1,9 +1,9 @@
 :root {
-  --sigep-primaria: #0b2545;
-  --sigep-primaria-escura: #06172e;
+  --sigep-primaria: #1a4f8a;
+  --sigep-primaria-escura: #123d6d;
   --sigep-secundaria: #c9a227;
   --sigep-destaque: #e8b93a;
-  --sigep-fundo: #f2f5f9;
+  --sigep-fundo: #eaf2fb;
   --sigep-card: #ffffff;
   --sigep-borda: #dde4ee;
   --sigep-texto: #172338;
@@ -107,7 +107,7 @@ a { color: var(--sigep-info); }
 .etiqueta-perigo { background: #fde4e2; color: #9c1c13; }
 .etiqueta-alerta { background: #fdf0d8; color: #8a4b06; }
 .etiqueta-info { background: #e0edff; color: #124a9e; }
-.etiqueta-escura { background: #0b2545; color: #fff; }
+.etiqueta-escura { background: #1a4f8a; color: #fff; }
 .etiqueta-neutra { background: #e9edf3; color: #46566d; }
 
 .tabela-compacta { font-size: 0.9rem; margin: 0; }
@@ -143,7 +143,7 @@ a { color: var(--sigep-info); }
 .pessoa .pessoa-sub { font-size: 0.8rem; color: var(--sigep-suave); }
 
 .btn-sigep { background: var(--sigep-primaria); border-color: var(--sigep-primaria); color: #fff; }
-.btn-sigep:hover, .btn-sigep:focus { background: #123a66; border-color: #123a66; color: #fff; }
+.btn-sigep:hover, .btn-sigep:focus { background: #163f70; border-color: #163f70; color: #fff; }
 .btn-outline-sigep { border-color: var(--sigep-primaria); color: var(--sigep-primaria); }
 .btn-outline-sigep:hover { background: var(--sigep-primaria); color: #fff; }
 .btn-dourado { background: var(--sigep-secundaria); border-color: var(--sigep-secundaria); color: #1c1603; font-weight: 700; }
@@ -173,7 +173,7 @@ a { color: var(--sigep-info); }
   width: 430px;
   max-width: 100%;
   flex: 0 0 430px;
-  background: linear-gradient(160deg, #0b2545 0%, #09203c 55%, #06172e 100%);
+  background: linear-gradient(160deg, #2a6ab5 0%, #1f5a9a 55%, #184a82 100%);
   color: #fff;
   padding: 44px 38px;
   display: flex;
@@ -236,11 +236,11 @@ a { color: var(--sigep-info); }
 .login-campo-senha { margin-bottom: 22px; }
 .login-botao {
   width: 100%; padding: 13px 16px; border-radius: 10px; border: 0;
-  background: #0b2545; color: #fff; font-weight: 700; font-size: 15px;
+  background: #1a4f8a; color: #fff; font-weight: 700; font-size: 15px;
   cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 50px; transition: background 0.15s ease;
 }
-.login-botao:hover:not(:disabled) { background: #123a66; }
+.login-botao:hover:not(:disabled) { background: #24609a; }
 .login-botao:disabled { background: #5a7ca6; cursor: wait; }
 .login-rodape { margin-top: 28px; font-size: 12px; color: #8a98aa; text-align: center; line-height: 1.5; }
 
@@ -288,7 +288,7 @@ a { color: var(--sigep-info); }
 .admin-sidebar {
   width: var(--sidebar-largura);
   flex: 0 0 var(--sidebar-largura);
-  background: linear-gradient(180deg, #0b2545 0%, #071a33 100%);
+  background: linear-gradient(180deg, #1f5f9f 0%, #184d82 100%);
   color: #cdd8e8;
   position: fixed;
   inset: 0 auto 0 0;
@@ -412,7 +412,7 @@ a { color: var(--sigep-info); }
   align-items: center;
   justify-content: center;
   padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
-  background: radial-gradient(circle at 20% 10%, #19497f 0%, #0b2545 45%, #06172e 100%);
+  background: radial-gradient(circle at 20% 10%, #2f6fb8 0%, #1a4f8a 45%, #123d6d 100%);
   color: var(--sigep-texto);
 }
 .tablet-login-cartao {
@@ -453,7 +453,7 @@ a { color: var(--sigep-info); }
 .tablet-shell {
   min-height: 100vh;
   min-height: 100dvh;
-  background: linear-gradient(180deg, #0b2545 0%, #123a66 100%);
+  background: linear-gradient(180deg, #1a4f8a 0%, #24609a 100%);
   background-attachment: fixed;
   display: flex;
   flex-direction: column;
@@ -611,7 +611,7 @@ a { color: var(--sigep-info); }
 .telao-parlamentar.ausente, .telao-parlamentar.justificado, .telao-parlamentar.licenciado { opacity: 0.55; }
 .telao-parlamentar strong { display: block; font-size: clamp(0.8rem, 1.1vw, 1rem); line-height: 1.15; }
 .telao-parlamentar small { color: rgba(238, 243, 251, 0.68); font-size: 0.78em; }
-.telao-parlamentar .avatar { width: 42px; height: 42px; flex-basis: 42px; background: var(--telao-primaria, #0b2545); }
+.telao-parlamentar .avatar { width: 42px; height: 42px; flex-basis: 42px; background: var(--telao-primaria, #1a4f8a); }
 
 .telao-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
 .telao-kpi { background: rgba(255, 255, 255, 0.07); border-radius: 14px; padding: 12px 14px; }
@@ -668,7 +668,7 @@ a { color: var(--sigep-info); }
 /* ============================ PORTAL PÚBLICO ============================ */
 .portal-shell { min-height: 100vh; background: #f4f6fa; color: var(--sigep-texto); }
 .portal-topo {
-  background: linear-gradient(120deg, var(--portal-primaria, #0b2545), #123a66);
+  background: linear-gradient(120deg, var(--portal-primaria, #1a4f8a), #24609a);
   color: #fff; padding: 22px 18px;
 }
 .portal-topo-conteudo { max-width: 1120px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -691,7 +691,7 @@ a { color: var(--sigep-info); }
 .portal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
 
 .portal-detalhe-topo {
-  background: linear-gradient(120deg, var(--portal-primaria, #0b2545), #14406f); color: #fff; border-radius: 16px; padding: 20px;
+  background: linear-gradient(120deg, var(--portal-primaria, #1a4f8a), #24609a); color: #fff; border-radius: 16px; padding: 20px;
   margin-bottom: 18px;
 }
 .portal-detalhe-topo h2 { margin: 0 0 4px; font-weight: 800; }
@@ -746,7 +746,7 @@ a { color: var(--sigep-info); }
   overflow: hidden;
   border-radius: 18px;
   padding: clamp(22px, 4vw, 38px);
-  background: radial-gradient(circle at 88% 10%, rgba(232, 185, 58, 0.28) 0%, transparent 38%), linear-gradient(135deg, #0b2545 0%, #123a66 62%, #06172e 100%);
+  background: radial-gradient(circle at 88% 10%, rgba(232, 185, 58, 0.28) 0%, transparent 38%), linear-gradient(135deg, #1a4f8a 0%, #24609a 62%, #123d6d 100%);
   color: #fff;
   box-shadow: 0 14px 34px rgba(11, 37, 69, 0.22);
 }
@@ -891,7 +891,7 @@ a { color: var(--sigep-info); }
 @media print {
   .manual-pagina { gap: 10px; }
   .manual-hero { background: #fff !important; color: #000 !important; box-shadow: none; border: 1px solid #c9d2de; padding: 14px; }
-  .manual-hero h1 { color: #0b2545; margin-top: 8px; }
+  .manual-hero h1 { color: #1a4f8a; margin-top: 8px; }
   .manual-hero p, .manual-hero-metricas { color: #333 !important; }
   .manual-hero-selo { color: #5c4308; background: #fff8e6; }
   .manual-layout { display: block; }

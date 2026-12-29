@@ -79,14 +79,9 @@ export default function Login() {
     <div className="login-fundo">
       <aside className="login-lateral">
         <div className="login-conteudo">
-          <div className="login-marca">
-            <div className="login-escudo">
-              <i className="bi bi-cpu" />
-            </div>
-            <div>
-              <div className="login-marca-nome" style={{ fontSize: '2.4rem', lineHeight: 1, letterSpacing: '.04em' }}>W2S</div>
-              <div className="login-marca-sub" style={{ fontSize: '.78rem', marginTop: 4, letterSpacing: '.02em', textTransform: 'none' }}>Gestão Eletrônica do Plenário</div>
-            </div>
+          <div className="login-marca" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 4, width: '100%' }}>
+            <img src="/logo.png" alt="W2E" style={{ width: '100%', maxWidth: 280, height: 'auto', objectFit: 'contain', display: 'block' }} />
+            <div className="login-marca-sub" style={{ fontSize: '.92rem', marginTop: 0, letterSpacing: '.06em', textTransform: 'uppercase', color: '#eaf3ff', fontWeight: 600, lineHeight: 1.3, whiteSpace: 'nowrap' }}>Gestão Eletrônica do Plenário</div>
           </div>
 
           <h1 className="login-titulo">Gestão eletrônica<br />do plenário.</h1>
@@ -193,7 +188,7 @@ export default function Login() {
           </form>
 
           <div className="login-rodape">
-            W2S — Gestão Eletrônica do Plenário
+            W2E — Gestão Eletrônica do Plenário
             <br />
             Ambiente seguro · Conexão protegida por HTTPS em produção
           </div>

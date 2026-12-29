@@ -6,9 +6,9 @@ import { formatarDataHora, rotulo } from '../../utils/format.js';
 import { Carregando, StatusBadge, Vazio } from '../../components/Comuns.jsx';
 import { Feedback } from '../../components/Ui.jsx';
 
-const CORES = ['#0b2545', '#1f6feb', '#c9a227', '#1c7c54', '#b42318', '#7a5b12', '#5b6b82', '#8a4b06'];
+const CORES = ['#1a4f8a', '#1f6feb', '#c9a227', '#1c7c54', '#b42318', '#7a5b12', '#5b6b82', '#8a4b06'];
 
-function Kpi({ icone, texto, valor, sub, cor = '#0b2545' }) {
+function Kpi({ icone, texto, valor, sub, cor = '#1a4f8a' }) {
   return (
     <div className="kpi">
       <div className="kpi-icone" style={{ background: `${cor}1a`, color: cor }}><i className={`bi ${icone}`} /></div>
@@ -94,7 +94,7 @@ export default function Dashboard() {
       </div>
 
       <div className="kpi-grid mb-4">
-        <Kpi icone="bi-people-fill" texto="Vereadores ativos" valor={dados?.vereadores?.ativos} sub={`${dados?.vereadores?.total ?? 0} cadastrados`} cor="#0b2545" />
+        <Kpi icone="bi-people-fill" texto="Vereadores ativos" valor={dados?.vereadores?.ativos} sub={`${dados?.vereadores?.total ?? 0} cadastrados`} cor="#1a4f8a" />
         <Kpi icone="bi-calendar-event" texto="Sessões hoje" valor={dados?.sessoes?.hoje} sub={`${dados?.sessoes?.em_andamento ?? 0} em andamento · ${dados?.sessoes?.agendadas ?? 0} agendada${Number(dados?.sessoes?.agendadas || 0) === 1 ? '' : 's'}`} cor="#1f6feb" />
         <Kpi icone="bi-journal-text" texto="Matérias em tramitação" valor={dados?.materias?.em_tramitacao} sub={`${dados?.materias?.aguardando_votacao ?? 0} aguardando votação`} cor="#c9a227" />
         <Kpi icone="bi-check2-square" texto="Votações abertas" valor={dados?.votacoes?.abertas} sub={`${dados?.votacoes?.encerradas ?? 0} encerradas`} cor="#1c7c54" />

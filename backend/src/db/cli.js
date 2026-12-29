@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * CLI de banco do W2S.
+ * CLI de banco do W2E.
  * Uso: node src/db/cli.js <migrate|migrate:undo|status|seed|seed:demo|reset|setup>
  */
 import env from '../config/env.js';

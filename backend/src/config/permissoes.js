@@ -1,5 +1,5 @@
 /**
- * Catálogo oficial de permissões do W2S.
+ * Catálogo oficial de permissões do W2E.
  * Cada permissão protege uma operação no backend (nunca apenas um botão na tela).
  */
 export const CATALOGO_PERMISSOES = [

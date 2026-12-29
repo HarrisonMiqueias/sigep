@@ -20,10 +20,10 @@ export default function Manual() {
   return (
     <div className="manual-pagina">
       <section className="manual-hero">
-        <div className="manual-hero-selo"><i className="bi bi-book-half me-2" />Manual do usuário · W2S 1.0</div>
+        <div className="manual-hero-selo"><i className="bi bi-book-half me-2" />Manual do usuário · W2E 1.0</div>
         <h1>Manual do usuário</h1>
         <p>
-          Guia completo de todas as funções do W2S — Gestão Eletrônica do Plenário:
+          Guia completo de todas as funções do W2E — Gestão Eletrônica do Plenário:
           acesso, sessões, presença e quórum, votações, discursos, matérias e pauta, acesso parlamentar, telão, portal,
           relatórios, auditoria, configurações, usuários e notificações.
         </p>
@@ -47,7 +47,7 @@ export default function Manual() {
           <a
             className="btn btn-dourado manual-botao-pdf"
             href="/manual/manual-do-usuario-sigep.pdf"
-            download="Manual-do-Usuario-W2S.pdf"
+            download="Manual-do-Usuario-W2E.pdf"
             title="Baixar o manual completo em PDF"
           >
             <i className="bi bi-file-earmark-pdf me-1" /> Baixar PDF do manual

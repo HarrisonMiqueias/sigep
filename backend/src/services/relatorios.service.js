@@ -646,7 +646,7 @@ export function relatorioParaCsv(rel) {
 
 export async function relatorioParaXlsx(rel) {
   const wb = new ExcelJS.Workbook();
-  wb.creator = 'W2S';
+  wb.creator = 'W2E';
   wb.company = rel.instituicao;
   wb.title = rel.nome;
   wb.created = new Date(rel.geradoEm);
@@ -719,7 +719,7 @@ export function relatorioParaPdf(rel) {
         layout: 'landscape',
         margin: 28,
         bufferPages: true,
-        info: { Title: rel.nome, Author: 'W2S', Subject: rel.descricao },
+        info: { Title: rel.nome, Author: 'W2E', Subject: rel.descricao },
       });
       const chunks = [];
       doc.on('data', (c) => chunks.push(c));
@@ -816,7 +816,7 @@ export function relatorioParaPdf(rel) {
       for (let p = 0; p < totalPaginas; p++) {
         doc.switchToPage(range.start + p);
         doc.fillColor('#666666').font('Helvetica').fontSize(7.5).text(
-          `W2S - ${rel.nome} - Página ${p + 1} de ${totalPaginas}`,
+          `W2E - ${rel.nome} - Página ${p + 1} de ${totalPaginas}`,
           left,
           doc.page.height - doc.page.margins.bottom + 4,
           { width: larguraUtil, align: 'center', lineBreak: false },

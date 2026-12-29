@@ -12,7 +12,7 @@ const FORM_VAZIO = {
 function AvatarUsuario({ nome }) {
   const iniciais = String(nome || '?').trim().split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join('').toUpperCase() || '?';
   return (
-    <span className="avatar" aria-hidden="true" style={{ background: '#e8eef7', color: '#0b2545', fontWeight: 700 }}>
+    <span className="avatar" aria-hidden="true" style={{ background: '#e8eef7', color: '#1a4f8a', fontWeight: 700 }}>
       {iniciais}
     </span>
   );

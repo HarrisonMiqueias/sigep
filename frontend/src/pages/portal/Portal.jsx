@@ -6,9 +6,9 @@ import { Carregando, StatusBadge, Vazio } from '../../components/Comuns.jsx';
 
 export function CabecalhoPortal({ instituicao, titulo, subtitulo, children }) {
   const inst = instituicao || {};
-  const cor = inst.corPrimaria || '#0b2545';
+  const cor = inst.corPrimaria || '#1a4f8a';
   return (
-    <header className="portal-topo" style={{ background: `linear-gradient(120deg, ${cor}, #14406f)` }}>
+    <header className="portal-topo" style={{ background: `linear-gradient(120deg, ${cor}, #24609a)` }}>
       <div className="portal-topo-conteudo">
         <div className="portal-marca">
           {inst.brasaoUrl || inst.logoUrl ? (
@@ -165,7 +165,7 @@ export default function Portal() {
       </main>
 
       <footer className="portal-rodape">
-        <div>{inst.nome || 'Câmara Municipal'} · W2S — Gestão Eletrônica do Plenário</div>
+        <div>{inst.nome || 'Câmara Municipal'} · W2E — Gestão Eletrônica do Plenário</div>
         <div className="mt-1">Dados atualizados em {formatarDataHora(dados?.servidorEm)} · <Link to="/portal">Atualizar página</Link></div>
       </footer>
     </div>

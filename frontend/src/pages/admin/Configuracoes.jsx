@@ -78,7 +78,7 @@ function montarForm(valores, painel) {
       nome_institucional: p.nome_institucional || '',
       brasao_url: p.brasao_url || '',
       logo_url: p.logo_url || '',
-      cor_primaria: p.cor_primaria || '#0b2545',
+      cor_primaria: p.cor_primaria || '#1a4f8a',
       cor_secundaria: p.cor_secundaria || '#c9a227',
       cor_fundo: p.cor_fundo || '#07172e',
       cor_destaque: p.cor_destaque || '#e8b93a',

@@ -197,8 +197,8 @@ function TelaoSessao({ sessaoId }) {
   }, []);
 
   useEffect(() => {
-    document.title = painel?.sessao ? `${painel.sessao.tipoSigla || 'Sessão'} ${painel.sessao.numero}/${painel.sessao.ano} — W2S` : 'Telão — W2S';
-    return () => { document.title = 'W2S — Gestão Eletrônica do Plenário'; };
+    document.title = painel?.sessao ? `${painel.sessao.tipoSigla || 'Sessão'} ${painel.sessao.numero}/${painel.sessao.ano} — W2E` : 'Telão — W2E';
+    return () => { document.title = 'W2E — Gestão Eletrônica do Plenário'; };
   }, [painel?.sessao]);
 
   if (carregando && !painel) return <Carregando texto="Carregando painel do plenário..." />;
@@ -220,7 +220,7 @@ function TelaoSessao({ sessaoId }) {
   const s = painel.sessao;
   const tela = painel.tela || 'sessao';
   const estilo = {
-    '--telao-primaria': cfg.cor_primaria || '#0b2545',
+    '--telao-primaria': cfg.cor_primaria || '#1a4f8a',
     '--telao-fundo': cfg.cor_fundo || '#07172e',
     '--telao-destaque': cfg.cor_destaque || '#e8b93a',
     background: cfg.cor_fundo || '#07172e',

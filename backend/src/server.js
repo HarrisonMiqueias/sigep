@@ -30,7 +30,7 @@ export async function iniciarServidor(port = env.port) {
 
   const endereco = httpServer.address();
   const portaEfetiva = typeof endereco === 'object' && endereco ? endereco.port : port;
-  logger.info(`W2S backend iniciado em http://localhost:${portaEfetiva} (${env.nodeEnv})`);
+  logger.info(`W2E backend iniciado em http://localhost:${portaEfetiva} (${env.nodeEnv})`);
 
   let encerrando = false;
   const encerrar = async (sinal) => {
