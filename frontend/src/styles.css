@@ -170,12 +170,12 @@ a { color: var(--sigep-info); }
   color: var(--sigep-texto);
 }
 .login-lateral {
-  width: 430px;
+  width: 52%;
   max-width: 100%;
-  flex: 0 0 430px;
+  flex: 0 0 52%;
   background: linear-gradient(160deg, #2a6ab5 0%, #1f5a9a 55%, #184a82 100%);
   color: #fff;
-  padding: 44px 38px;
+  padding: 52px 56px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
