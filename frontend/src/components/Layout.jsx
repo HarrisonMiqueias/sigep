@@ -135,9 +135,8 @@ export default function Layout() {
   return (
     <div className="admin-shell">
       <aside className={`admin-sidebar ${menuAberto ? 'aberta' : ''}`}>
-        <div className="admin-marca" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2 }}>
+        <div className="admin-marca">
           <img src="/logo.png" alt="W2E" style={{ width: '100%', maxWidth: 150, maxHeight: 52, height: 'auto', objectFit: 'contain', display: 'block' }} />
-          <small style={{ fontSize: '.58rem', lineHeight: 1.2, display: 'block', color: '#eaf3ff', fontWeight: 600, letterSpacing: '.04em', textTransform: 'uppercase', whiteSpace: 'nowrap' }}>Gestão Eletrônica do Plenário</small>
         </div>
         <nav className="admin-menu" aria-label="Menu administrativo">
           {MENU.map((g) => {
@@ -171,6 +170,7 @@ export default function Layout() {
             <span className="text-truncate">{titulo}</span>
           </div>
           <div className="admin-topbar-acoes">
+            <span className="admin-topbar-sistema d-none d-md-inline">Gestão Eletrônica do Plenário</span>
             <span className={`etiqueta ${conectado ? 'etiqueta-sucesso' : 'etiqueta-perigo'} d-none d-md-inline-flex`} title="Conexão em tempo real">
               <i className={`bi ${conectado ? 'bi-wifi' : 'bi-wifi-off'}`} /> {conectado ? 'Tempo real' : 'Sem tempo real'}
             </span>
