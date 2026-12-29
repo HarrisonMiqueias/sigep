@@ -172,6 +172,7 @@ export default function OperacaoSessao() {
     setErro('');
     setFormAcao({
       motivo: '',
+      observacao: '',
       ata: s?.ata || '',
       tipo: 'informacao',
       descricao: '',
@@ -189,6 +190,8 @@ export default function OperacaoSessao() {
     } else if (modalAcao.tipo === 'cancelar') {
       if (formAcao.motivo.trim().length < 5) { setErro('Informe o motivo do cancelamento (mínimo 5 caracteres).'); return; }
       r = await executar(() => api.post(`/sessoes/${sessaoId}/cancelar`, { motivo: formAcao.motivo.trim() }), 'Sessão cancelada.');
+    } else if (modalAcao.tipo === 'encerrar') {
+      r = await executar(() => api.post(`/sessoes/${sessaoId}/encerrar`, { observacao: (formAcao.observacao || '').trim() || null }), 'Sessão encerrada.');
     } else if (modalAcao.tipo === 'enviar_ata') {
       r = await executar(() => api.put(`/sessoes/${sessaoId}/ata`, { ata: formAcao.ata }), 'Ata salva.');
     } else if (modalAcao.tipo === 'ocorrencia') {
@@ -368,7 +371,7 @@ export default function OperacaoSessao() {
                 {ativa && podeEncerrar ? (
                   <button type="button" className="btn btn-outline-light btn-sm" disabled={ocupado || !estado.podeEncerrarSessao}
                     title={estado.podeEncerrarSessao ? 'Encerrar sessão' : 'Disponível na etapa de Encerramento, após concluir votações, discursos e apartes.'}
-                    onClick={() => { if (window.confirm('Encerrar a sessão? Esta ação é definitiva e só está disponível após a conclusão de votações, discursos e apartes.')) acaoSessao('encerrar', {}, 'Sessão encerrada.'); }}>
+                    onClick={() => abrirModalAcao('encerrar')}>
                     <i className="bi bi-stop-fill me-1" /> Encerrar
                   </button>
                 ) : null}
@@ -725,6 +728,7 @@ export default function OperacaoSessao() {
             <div className="sigep-card-body small">
               <div className="d-flex justify-content-between py-1"><span className="texto-suave">Criada por</span><span>{s.criado_por_nome || '—'}</span></div>
               {s.encerrado_por_nome ? <div className="d-flex justify-content-between py-1"><span className="texto-suave">Encerrada por</span><span>{s.encerrado_por_nome}</span></div> : null}
+              {s.encerramento_observacao ? <div className="d-flex justify-content-between py-1"><span className="texto-suave">Observação do encerramento</span><span className="fw-semibold">{s.encerramento_observacao}</span></div> : null}
               {s.cancelada_em ? <div className="d-flex justify-content-between py-1"><span className="texto-suave">Cancelada em</span><span>{formatarDataHora(s.cancelada_em)}</span></div> : null}
               {s.cancelamento_motivo ? <div className="mt-1 texto-suave">Motivo do cancelamento: {s.cancelamento_motivo}</div> : null}
               {s.observacoes ? <div className="mt-2"><span className="texto-suave d-block">Observações</span>{s.observacoes}</div> : null}
@@ -736,7 +740,7 @@ export default function OperacaoSessao() {
       {/* MODAIS */}
       <ModalBase
         aberto={Boolean(modalAcao)}
-        titulo={modalAcao?.tipo === 'suspender' ? 'Suspender sessão' : modalAcao?.tipo === 'cancelar' ? 'Cancelar sessão' : modalAcao?.tipo === 'ocorrencia' ? 'Registrar ocorrência' : 'Ata da sessão'}
+        titulo={modalAcao?.tipo === 'suspender' ? 'Suspender sessão' : modalAcao?.tipo === 'cancelar' ? 'Cancelar sessão' : modalAcao?.tipo === 'encerrar' ? 'Encerrar sessão' : modalAcao?.tipo === 'ocorrencia' ? 'Registrar ocorrência' : 'Ata da sessão'}
         aoFechar={() => setModalAcao(null)}
         bloqueado={ocupado}
         tamanho="lg"
@@ -744,7 +748,7 @@ export default function OperacaoSessao() {
           <>
             <button type="button" className="btn btn-outline-secondary" disabled={ocupado} onClick={() => setModalAcao(null)}>Fechar</button>
             <button type="submit" form="form-acao-sessao" className={`btn ${modalAcao?.tipo === 'cancelar' ? 'btn-danger' : 'btn-sigep'}`} disabled={ocupado}>
-              {ocupado ? 'Salvando...' : modalAcao?.tipo === 'enviar_ata' ? 'Salvar ata' : modalAcao?.tipo === 'ocorrencia' ? 'Registrar ocorrência' : modalAcao?.tipo === 'cancelar' ? 'Cancelar sessão' : 'Suspender sessão'}
+              {ocupado ? 'Salvando...' : modalAcao?.tipo === 'enviar_ata' ? 'Salvar ata' : modalAcao?.tipo === 'ocorrencia' ? 'Registrar ocorrência' : modalAcao?.tipo === 'cancelar' ? 'Cancelar sessão' : modalAcao?.tipo === 'encerrar' ? 'Encerrar sessão' : 'Suspender sessão'}
             </button>
           </>
         )}
@@ -761,6 +765,25 @@ export default function OperacaoSessao() {
               <Campo rotulo="Motivo do cancelamento" obrigatorio>
                 <textarea className="form-control" rows="3" maxLength={1000} value={formAcao.motivo} onChange={(e) => setFormAcao((f) => ({ ...f, motivo: e.target.value }))} />
               </Campo>
+            </>
+          ) : null}
+          {modalAcao?.tipo === 'encerrar' ? (
+            <>
+              <div className="alert alert-warning py-2 small">
+                <i className="bi bi-exclamation-triangle me-1" />
+                O encerramento é definitivo e só fica disponível após a conclusão de votações, discursos e apartes.
+              </div>
+              <Campo rotulo="Observação no telão (opcional)">
+                <input className="form-control" maxLength={240} value={formAcao.observacao || ''} onChange={(e) => setFormAcao((f) => ({ ...f, observacao: e.target.value }))} placeholder="Ex.: Aprovada, Rejeitada, Suspensa..." />
+                <div className="form-text">Essa observação será exibida no telão quando a sessão estiver encerrada.</div>
+              </Campo>
+              <div className="d-flex gap-2 flex-wrap">
+                {['Aprovada', 'Rejeitada', 'Suspensa'].map((opcao) => (
+                  <button key={opcao} type="button" className={`btn btn-sm ${formAcao.observacao === opcao ? 'btn-sigep' : 'btn-outline-secondary'}`} onClick={() => setFormAcao((f) => ({ ...f, observacao: opcao }))}>
+                    {opcao}
+                  </button>
+                ))}
+              </div>
             </>
           ) : null}
           {modalAcao?.tipo === 'enviar_ata' ? (

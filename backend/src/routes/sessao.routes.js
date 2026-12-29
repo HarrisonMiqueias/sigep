@@ -104,7 +104,7 @@ router.post('/:id/retomar', authenticate, exigirPermissao('sessoes.retomar'), as
 }));
 
 router.post('/:id/encerrar', authenticate, exigirPermissao('sessoes.encerrar'), asyncHandler(async (req, res) => {
-  res.json(await encerrarSessao(idParam(req), req.user, meta(req)));
+  res.json(await encerrarSessao(idParam(req), { observacao: req.body?.observacao || null }, req.user, meta(req)));
 }));
 
 router.post('/:id/etapa', authenticate, exigirPermissao('sessoes.operar'), asyncHandler(async (req, res) => {

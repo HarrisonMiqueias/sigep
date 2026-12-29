@@ -677,6 +677,11 @@ function TelaSessao({ painel }) {
               <i className="bi bi-pause-circle me-2" />Sessão suspensa{s.suspensaoMotivo ? `: ${s.suspensaoMotivo}` : ''}.
             </div>
           ) : null}
+          {s.situacao === 'encerrada' && s.encerramentoObservacao ? (
+            <div className="alert alert-info mt-3 mb-0" style={{ fontSize: 'clamp(.95rem,1.35vw,1.2rem)', fontWeight: 700 }}>
+              <i className="bi bi-info-circle me-2" />{s.encerramentoObservacao}
+            </div>
+          ) : null}
           {ocorrencias.length ? (
             <div style={{ marginTop: 16 }}>
               <div className="telao-titulo-tela" style={{ fontSize: 'clamp(.8rem,1.05vw,.98rem)' }}>Comunicados</div>

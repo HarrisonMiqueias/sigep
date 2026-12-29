@@ -539,12 +539,16 @@ export async function retomarSessao(id, user, meta = {}) {
   return montarEstadoSessaoStaff(id);
 }
 
-export async function encerrarSessao(id, user, meta = {}) {
+export async function encerrarSessao(id, { observacao = null } = {}, user, meta = {}) {
   const res = await sequelize.transaction(async (t) => {
     const opts = { transaction: t };
     const s = await q1('SELECT * FROM sessoes WHERE id = $1 AND excluido_em IS NULL FOR UPDATE', [id], opts);
     if (!s) throw notFound('SESSAO_NAO_ENCONTRADA', 'Sessão não encontrada.');
     if (!['em_andamento', 'suspensa'].includes(s.situacao)) throw conflict('SESSAO_NAO_ENCERRAVEL', 'Somente sessão em andamento ou suspensa pode ser encerrada.');
+    const observacaoEncerramento = String(observacao || '').trim() || null;
+    if (observacaoEncerramento && observacaoEncerramento.length > 240) {
+      throw badRequest('OBSERVACAO_INVALIDA', 'A observação de encerramento deve ter no máximo 240 caracteres.');
+    }
     const etapas = await q('SELECT * FROM sessao_etapas WHERE sessao_id = $1 ORDER BY ordem', [id], opts);
     if (papelDaEtapaAtual(s, etapas) !== PAPEIS_ETAPA.ENCERRAMENTO) {
       throw conflict('ETAPA_NAO_HABILITADA', 'A sessão só pode ser encerrada na etapa de Encerramento, após a conclusão das votações.');
@@ -577,7 +581,7 @@ export async function encerrarSessao(id, user, meta = {}) {
 
     const agora = new Date().toISOString();
     await exec(`UPDATE sessao_etapas SET status = 'concluida', concluida_em = COALESCE(concluida_em, $2) WHERE sessao_id = $1 AND status IN ('atual','pendente')`, [id, agora], opts);
-    await exec(`UPDATE sessoes SET situacao = 'encerrada', encerramento_em = $2, encerrado_por = $3 WHERE id = $1`, [id, agora, user?.id || null], opts);
+    await exec(`UPDATE sessoes SET situacao = 'encerrada', encerramento_em = $2, encerrado_por = $3, encerramento_observacao = $4 WHERE id = $1`, [id, agora, user?.id || null, observacaoEncerramento || null], opts);
 
     // Ata automática (pode ser complementada depois)
     const quorum = await calcularQuorumSessao(id, opts);
@@ -607,16 +611,16 @@ export async function encerrarSessao(id, user, meta = {}) {
     const ataGerada = s.ata && s.ata.trim() ? s.ata : linhas.join('\n');
     await exec('UPDATE sessoes SET ata = $2 WHERE id = $1', [id, ataGerada], opts);
     await q(`INSERT INTO sessao_eventos (sessao_id, tipo, descricao, dados, usuario_id) VALUES ($1,'encerramento',$2,$3::jsonb,$4) RETURNING id`, [
-      id, 'Sessão encerrada.', JSON.stringify({ encerramentoEm: agora, presentes: pres[0]?.presentes ?? 0 }), user?.id || null,
+      id, observacaoEncerramento ? `Sessão encerrada. Observação: ${observacaoEncerramento}` : 'Sessão encerrada.', JSON.stringify({ encerramentoEm: agora, presentes: pres[0]?.presentes ?? 0, observacao: observacaoEncerramento || null }), user?.id || null,
     ], opts);
     await auditar(
-      { usuario: user, acao: 'sessao.encerrada', modulo: 'sessoes', entidade: 'sessao', entidadeId: id, sessaoId: id, descricao: 'Sessão encerrada.', dados: { encerramentoEm: agora, presentes: pres[0]?.presentes ?? 0, votacoes: votos.length }, ip: meta.ip, userAgent: meta.userAgent },
+      { usuario: user, acao: 'sessao.encerrada', modulo: 'sessoes', entidade: 'sessao', entidadeId: id, sessaoId: id, descricao: 'Sessão encerrada.', dados: { encerramentoEm: agora, presentes: pres[0]?.presentes ?? 0, votacoes: votos.length, observacao: observacaoEncerramento || null }, ip: meta.ip, userAgent: meta.userAgent },
       opts,
     );
-    return { ataGerada };
+    return { ataGerada, observacao: observacaoEncerramento || null };
   });
 
-  emitirSessao(id, 'sessao:encerrada', { sessaoId: id, situacao: 'encerrada', servidorEm: new Date().toISOString() });
+  emitirSessao(id, 'sessao:encerrada', { sessaoId: id, situacao: 'encerrada', observacao: res.observacao || null, servidorEm: new Date().toISOString() });
   emitirSessao(id, 'sessao:atualizada', { sessaoId: id });
   return montarEstadoSessaoStaff(id);
 }

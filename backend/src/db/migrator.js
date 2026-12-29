@@ -9,8 +9,9 @@ import m005 from './migrations/005_mesa_diretora.js';
 import m006 from './migrations/006_sessao_participantes_snapshot.js';
 import m007 from './migrations/007_remover_dispositivos.js';
 import m008 from './migrations/008_etapas_automaticas.js';
+import m009 from './migrations/009_sessao_observacao_encerramento.js';
 
-export const MIGRACOES = [m001, m002, m003, m004, m005, m006, m007, m008];
+export const MIGRACOES = [m001, m002, m003, m004, m005, m006, m007, m008, m009];
 
 export function criarUmzug() {
   return new Umzug({

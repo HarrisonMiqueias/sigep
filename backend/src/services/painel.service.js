@@ -101,7 +101,7 @@ function votosNominaisPublicos(votos) {
 export async function montarPainelPublico(sessaoId) {
   const sessao = await q1(
     `SELECT s.id, s.numero, s.ano, s.titulo, s.data, s.horario_previsto, s.local, s.situacao,
-            s.etapa_atual_chave, s.inicio_em, s.encerramento_em, s.suspensa_em, s.suspensao_motivo,
+            s.etapa_atual_chave, s.inicio_em, s.encerramento_em, s.encerramento_observacao, s.suspensa_em, s.suspensao_motivo,
             s.tela_telao, s.observacoes,
             ts.nome AS tipo_nome, ts.sigla AS tipo_sigla,
             l.numero AS legislatura_numero, l.ano_inicio, l.ano_fim,
@@ -227,6 +227,7 @@ export async function montarPainelPublico(sessaoId) {
       etapaAtualChave: sessao.etapa_atual_chave,
       inicioEm: sessao.inicio_em,
       encerramentoEm: sessao.encerramento_em,
+      encerramentoObservacao: sessao.encerramento_observacao || null,
       suspensaEm: sessao.suspensa_em,
       suspensaoMotivo: sessao.suspensao_motivo,
       legislaturaNumero: sessao.legislatura_numero,
