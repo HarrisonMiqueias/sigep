@@ -224,7 +224,8 @@ describe('Tempo real (Socket.IO): autenticação, salas, eventos, sigilo e recup
     expect(estado.quorum.totalMembros).toBe(9);
     expect(estado.quorum.presentes).toBe(0);
     expect(estado.presencas).toHaveLength(9);
-    expect(estado.etapas.length).toBeGreaterThanOrEqual(4);
+    expect(estado.etapas).toHaveLength(3);
+    expect(estado.etapaAtualPapel).toBe('abertura');
 
     expect(await emitirAck(adminSocket, 'entrar:sessao', { sessaoId: 'invalido' })).toEqual({ ok: false, erro: 'SESSAO_INVALIDA' });
 
@@ -375,6 +376,15 @@ describe('Tempo real (Socket.IO): autenticação, salas, eventos, sigilo e recup
         contagem: { sim: 1, nao: 0, abstencao: 0, totalVotos: 1 },
       });
     }
+
+    // Votação reserva preparada na Ordem do Dia: mantém a sessão nessa etapa enquanto
+    // as demais votações deste fluxo são abertas e encerradas.
+    await prepararVotacao(app, admin.token, sid, {
+      materias: [{ materiaId: materiaId(9) }],
+      modalidade: 'nominal',
+      titulo: 'Votação reserva do fluxo em tempo real',
+      regras: { tipoMaioria: 'simples', baseCalculo: 'presentes' },
+    });
 
     // Encerramento
     const encerradaAdminP = esperarEvento(adminSocket, 'votacao:encerrada', (e) => e.votacaoId === votacaoPublicaId);

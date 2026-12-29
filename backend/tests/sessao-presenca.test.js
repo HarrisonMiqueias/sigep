@@ -34,6 +34,8 @@ describe('Sessão, presença, quórum e deliberação', () => {
     expect(inicio.body.sessao.situacao).toBe('em_andamento');
     expect(inicio.body.sessao.inicio_em).toBeTruthy();
     expect(inicio.body.etapas.find((e) => e.status === 'atual')).toBeTruthy();
+    expect(inicio.body.etapaAtualPapel).toBe('abertura');
+    expect(inicio.body.presencaCompleta).toBe(false);
 
     // A abertura sem quórum fica registrada na sessão e na auditoria
     const evento = await q1("SELECT tipo, dados FROM sessao_eventos WHERE sessao_id = $1 AND tipo = 'abertura'", [sid()]);
@@ -43,29 +45,20 @@ describe('Sessão, presença, quórum e deliberação', () => {
     expect(audit.dados.semQuorumAbertura).toBe(true);
     expect(audit.descricao).toMatch(/sem quórum/i);
 
-    // Preparar votação é permitido com sessão em andamento...
+    // Na etapa Abertura (e sem presença completa) não é possível preparar votação
     const preparada = await supertest(app).post('/api/votacoes').set(auth(admin.token)).send({
       sessaoId: sid(),
       materias: [{ materiaId: cenario.materias[0].id }],
       modalidade: 'nominal',
       regras: { tipoMaioria: 'simples', baseCalculo: 'presentes', permitirAbstencao: true },
     });
-    expect(preparada.status).toBe(201);
-    expect(preparada.body.status).toBe('preparada');
+    expect(preparada.status).toBe(409);
+    expect(preparada.body.erro.codigo).toBe('PRESENCA_INCOMPLETA');
 
-    // ...mas abrir exige quórum de deliberação
-    const abrir = await supertest(app).post(`/api/votacoes/${preparada.body.id}/abrir`).set(auth(admin.token)).send({});
-    expect(abrir.status).toBe(409);
-    expect(abrir.body.erro.codigo).toBe('SEM_QUORUM_DELIBERACAO');
-    expect(abrir.body.erro.detalhes.quorum.quorumDeliberacao.atingido).toBe(false);
-
-    const voto = await supertest(app).post(`/api/votacoes/${preparada.body.id}/votos`).set(auth(estrutura.tablets[0].token)).send({ voto: 'sim' });
-    expect(voto.status).toBe(409);
-    expect(voto.body.erro.codigo).toBe('VOTACAO_NAO_ABERTA');
-
-    const cancelar = await supertest(app).post(`/api/votacoes/${preparada.body.id}/cancelar`).set(auth(admin.token)).send({ motivo: 'Cancelada por falta de quórum.' });
-    expect(cancelar.status).toBe(200);
-    expect(cancelar.body.status).toBe('cancelada');
+    // A troca manual de etapa não é permitida: as etapas são automáticas
+    const trocaManual = await supertest(app).post(`/api/sessoes/${sid()}/etapa`).set(auth(admin.token)).send({ chave: 'ordem_do_dia' });
+    expect(trocaManual.status).toBe(409);
+    expect(trocaManual.body.erro.codigo).toBe('ETAPA_AUTOMATICA');
   });
 
   it('registra presença pelos tablets de forma idempotente e atinge o quórum', async () => {
@@ -90,6 +83,14 @@ describe('Sessão, presença, quórum e deliberação', () => {
     expect(estado.body.quorum.ausentes).toBe(0);
     expect(estado.body.quorum.quorumAbertura).toMatchObject({ minimo: 5, atingido: true });
     expect(estado.body.quorum.quorumDeliberacao).toMatchObject({ minimo: 5, atingido: true });
+    // Ao concluir a presença de todos, a etapa avança automaticamente para a Ordem do Dia
+    expect(estado.body.presencaCompleta).toBe(true);
+    expect(estado.body.etapaAtualPapel).toBe('ordem_do_dia');
+    const etapaAudit = await q1(
+      "SELECT dados FROM auditoria WHERE sessao_id = $1 AND acao = 'sessao.etapa_alterada' ORDER BY id DESC LIMIT 1",
+      [sid()],
+    );
+    expect(etapaAudit.dados).toMatchObject({ chave: 'ordem_do_dia', automatico: true });
 
     // Snapshot dos participantes (migration 006) alimenta nome/partido no quórum e no painel
     const presenca0 = estado.body.presencas.find((p) => p.vereador_id === t0.vereadorId);
@@ -237,6 +238,10 @@ describe('Sessão, presença, quórum e deliberação', () => {
     expect(encerrada.body.resultado.resultado).toBe('rejeitada');
     expect(encerrada.body.resultado.total_votos).toBe(0);
     expect(encerrada.body.resultado.criterio).toMatch(/Não houve votos válidos/);
+
+    // Concluída a última votação da Ordem do Dia, a sessão avança para o Encerramento
+    estado = await supertest(app).get(`/api/sessoes/${sid()}/estado`).set(auth(admin.token));
+    expect(estado.body.etapaAtualPapel).toBe('encerramento');
   });
 
   it('suspende, bloqueia presença e deliberação, retoma e encerra a sessão com ata automática', async () => {
@@ -251,18 +256,17 @@ describe('Sessão, presença, quórum e deliberação', () => {
     expect(presencaSuspensa.status).toBe(409);
     expect(presencaSuspensa.body.erro.codigo).toBe('SESSAO_SUSPENSA');
 
+    // Sessão suspensa (e já na etapa Encerramento) não permite preparar nova votação
     const preparadaSuspensa = await supertest(app).post('/api/votacoes').set(auth(admin.token)).send({
       sessaoId: sid(), materias: [{ materiaId: cenario.materias[2].id }], modalidade: 'nominal',
     });
-    expect(preparadaSuspensa.status).toBe(201);
-    const abrirSuspensa = await supertest(app).post(`/api/votacoes/${preparadaSuspensa.body.id}/abrir`).set(auth(admin.token)).send({});
-    expect(abrirSuspensa.status).toBe(409);
-    expect(abrirSuspensa.body.erro.codigo).toBe('SESSAO_NAO_ABERTA');
-    await supertest(app).post(`/api/votacoes/${preparadaSuspensa.body.id}/cancelar`).set(auth(admin.token)).send({ motivo: 'Sessão suspensa.' });
+    expect(preparadaSuspensa.status).toBe(409);
+    expect(preparadaSuspensa.body.erro.codigo).toBe('SESSAO_NAO_HABILITADA');
 
     const retomar = await supertest(app).post(`/api/sessoes/${sid()}/retomar`).set(auth(admin.token)).send({});
     expect(retomar.status).toBe(200);
     expect(retomar.body.sessao.situacao).toBe('em_andamento');
+    expect(retomar.body.etapaAtualPapel).toBe('encerramento');
 
     const encerrar = await supertest(app).post(`/api/sessoes/${sid()}/encerrar`).set(auth(admin.token)).send({});
     expect(encerrar.status).toBe(200);

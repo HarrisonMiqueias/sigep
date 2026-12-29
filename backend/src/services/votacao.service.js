@@ -9,6 +9,9 @@ import { obterConfig } from './config.service.js';
 import { calcularQuorumSessao } from './quorum.service.js';
 import { emitirSessao } from '../realtime/events.js';
 import { calcularResultadoVotacao, validarRegrasVotacao } from './votacao.calculo.js';
+import {
+  PAPEIS_ETAPA, obterPapelEtapaSessao, presencaCompleta, aoConcluirVotacaoTx, emitirEtapaAlterada,
+} from './etapa.service.js';
 
 export const VOTOS_VALIDOS = ['sim', 'nao', 'abstencao'];
 export const MODALIDADES = ['nominal', 'simbolica'];
@@ -245,10 +248,26 @@ export async function prepararVotacao(dados, user, meta = {}) {
     const opts = { transaction: t };
     const sessao = await q1('SELECT * FROM sessoes WHERE id = $1 AND excluido_em IS NULL FOR UPDATE', [dados.sessaoId], opts);
     if (!sessao) throw notFound('SESSAO_NAO_ENCONTRADA', 'Sessão não encontrada.');
-    if (!['em_preparacao', 'em_andamento', 'suspensa'].includes(sessao.situacao)) {
-      throw conflict('SESSAO_NAO_HABILITADA', 'Só é possível preparar votações para sessões em preparação, em andamento ou suspensas.', {
+    if (sessao.situacao !== 'em_andamento') {
+      throw conflict('SESSAO_NAO_HABILITADA', 'A votação só pode ser preparada com a sessão em andamento.', {
         situacao: sessao.situacao,
       });
+    }
+    const presenca = await presencaCompleta(sessao.id, opts);
+    if (!presenca.completa) {
+      throw conflict(
+        'PRESENCA_INCOMPLETA',
+        'Registre a presença ou justifique a ausência de todos os parlamentares antes de preparar a votação.',
+        { pendentes: presenca.pendentes, total: presenca.total },
+      );
+    }
+    const contextoEtapa = await obterPapelEtapaSessao(sessao.id, opts);
+    if (contextoEtapa.papel !== PAPEIS_ETAPA.ORDEM_DO_DIA) {
+      throw conflict(
+        'ETAPA_NAO_HABILITADA',
+        'A votação só pode ser preparada na etapa Ordem do Dia, após a conclusão do registro de presenças.',
+        { etapaAtual: contextoEtapa.papel },
+      );
     }
 
     if (turno === 2) {
@@ -461,6 +480,10 @@ export async function abrirVotacao(id, user, meta = {}) {
     if (sessao.situacao !== 'em_andamento') {
       throw conflict('SESSAO_NAO_ABERTA', 'A votação só pode ser aberta com a sessão em andamento.', { situacao: sessao.situacao });
     }
+    const contextoEtapa = await obterPapelEtapaSessao(sessao.id, opts);
+    if (contextoEtapa.papel !== PAPEIS_ETAPA.ORDEM_DO_DIA) {
+      throw conflict('ETAPA_NAO_HABILITADA', 'A votação só pode ser aberta na etapa Ordem do Dia.', { etapaAtual: contextoEtapa.papel });
+    }
     const outra = await q1(`SELECT id, titulo FROM votacoes WHERE sessao_id = $1 AND status = 'aberta' LIMIT 1`, [sessao.id], opts);
     if (outra) throw conflict('VOTACAO_EM_CURSO', 'Já existe uma votação aberta nesta sessão. Encerre-a antes de abrir outra.', { votacaoId: outra.id });
 
@@ -551,6 +574,21 @@ export async function registrarVoto({ votacaoId, voto, votoNormalizado }, user, 
 
   const pre = await q1('SELECT * FROM votacoes WHERE id = $1', [votacaoId]);
   if (!pre) throw notFound('VOTACAO_NAO_ENCONTRADA', 'Votação não encontrada.');
+  if (pre.status === 'encerrada' && pre.modalidade !== 'simbolica') {
+    const p = await q1('SELECT votou_em FROM votacao_participantes WHERE votacao_id = $1 AND vereador_id = $2', [votacaoId, user.vereadorId]);
+    if (p?.votou_em) {
+      if (pre.secreta) {
+        throw conflict('VOTO_JA_REGISTRADO', 'Seu voto já foi registrado nesta votação.', { votoSecreto: true });
+      }
+      const existente = await q1('SELECT voto FROM votacao_votos WHERE votacao_id = $1 AND vereador_id = $2', [votacaoId, user.vereadorId]);
+      if (existente) {
+        if (existente.voto === escolha) {
+          return { ok: true, voto: escolha, jaRegistrado: true, votacaoId, votacaoEncerrada: false };
+        }
+        throw conflict('VOTO_JA_REGISTRADO', 'Você já registrou seu voto nesta votação com outra opção.');
+      }
+    }
+  }
   if (pre.status !== 'aberta') throw conflict('VOTACAO_NAO_ABERTA', 'A votação não está aberta para receber votos.', { status: pre.status });
   if (pre.modalidade === 'simbolica') {
     throw conflict(
@@ -623,7 +661,15 @@ export async function registrarVoto({ votacaoId, voto, votoNormalizado }, user, 
       },
       opts,
     );
-    return { jaRegistrado: false, voto: escolha, sessaoId: v.sessao_id, votacao: v };
+    const progresso = await q1(
+      `SELECT count(*) FILTER (WHERE situacao = 'apto')::int AS aptos,
+              count(*) FILTER (WHERE situacao = 'apto' AND votou_em IS NOT NULL)::int AS votaram
+         FROM votacao_participantes WHERE votacao_id = $1`,
+      [votacaoId],
+      opts,
+    );
+    const deveEncerrar = Number(progresso.aptos) > 0 && Number(progresso.votaram) >= Number(progresso.aptos);
+    return { jaRegistrado: false, voto: escolha, sessaoId: v.sessao_id, votacao: v, deveEncerrar };
   });
 
   if (!resultado.jaRegistrado) {
@@ -640,8 +686,23 @@ export async function registrarVoto({ votacaoId, voto, votoNormalizado }, user, 
       ...(resultado.votacao.modalidade === 'nominal' && publico ? { vereadorId: user.vereadorId, voto: resultado.voto } : {}),
     });
     emitirSessao(resultado.sessaoId, 'votacoes:atualizada', { sessaoId: resultado.sessaoId, votacaoId, acao: 'voto' });
+    if (resultado.deveEncerrar) {
+      try {
+        await encerrarVotacao(votacaoId, null, { sistema: true, motivo: 'todos_votaram' }, meta);
+      } catch (e) {
+        if (e?.codigo !== 'VOTACAO_NAO_ABERTA' && e?.codigo !== 'VOTACAO_NAO_ENCONTRADA') {
+          logger.error('Falha ao encerrar votação automaticamente após o último voto', { erro: e.message, votacaoId });
+        }
+      }
+    }
   }
-  return { ok: true, voto: resultado.voto, jaRegistrado: resultado.jaRegistrado, votacaoId };
+  return {
+    ok: true,
+    voto: resultado.voto,
+    jaRegistrado: resultado.jaRegistrado,
+    votacaoId,
+    votacaoEncerrada: Boolean(resultado.deveEncerrar),
+  };
 }
 
 /* =========================================================================
@@ -785,7 +846,10 @@ export async function encerrarVotacao(id, user, { sistema = false, motivo = null
       },
       opts,
     );
-    return { jaEncerrada: false, sessaoId: v.sessao_id, resultado, contagem, modalidade: v.modalidade, secreta: v.secreta, desempatePendente, titulo: v.titulo };
+    const transicao = desempatePendente
+      ? { alterou: false }
+      : await aoConcluirVotacaoTx(v.sessao_id, { transaction: t, user, votacaoId: id, meta });
+    return { jaEncerrada: false, sessaoId: v.sessao_id, resultado, contagem, modalidade: v.modalidade, secreta: v.secreta, desempatePendente, titulo: v.titulo, transicao };
   });
 
   if (!res.jaEncerrada) {
@@ -796,12 +860,13 @@ export async function encerrarVotacao(id, user, { sistema = false, motivo = null
       servidorEm: new Date().toISOString(),
     });
     emitirSessao(res.sessaoId, 'votacoes:atualizada', { sessaoId: res.sessaoId, votacaoId: id, acao: 'encerrada' });
+    emitirEtapaAlterada(res.sessaoId, res.transicao);
   }
   return res.jaEncerrada ? { ok: true, jaEncerrada: true } : obterVotacao(id);
 }
 
 export async function cancelarVotacao(id, { motivo = null } = {}, user, meta = {}) {
-  const sessaoId = await sequelize.transaction(async (t) => {
+  const res = await sequelize.transaction(async (t) => {
     const opts = { transaction: t };
     const v = await q1('SELECT * FROM votacoes WHERE id = $1 FOR UPDATE', [id], opts);
     if (!v) throw notFound('VOTACAO_NAO_ENCONTRADA', 'Votação não encontrada.');
@@ -832,16 +897,18 @@ export async function cancelarVotacao(id, { motivo = null } = {}, user, meta = {
         descricao: 'Votação cancelada sem votos.', dados: { motivo: motivo || null, statusAnterior: v.status, titulo: v.titulo }, justificativa: motivo || null, ip: meta.ip, userAgent: meta.userAgent },
       opts,
     );
-    return v.sessao_id;
+    const transicao = await aoConcluirVotacaoTx(v.sessao_id, { transaction: t, user, votacaoId: id, meta });
+    return { sessaoId: v.sessao_id, transicao };
   });
-  emitirSessao(sessaoId, 'votacao:cancelada', { sessaoId, votacaoId: id });
-  emitirSessao(sessaoId, 'votacoes:atualizada', { sessaoId, votacaoId: id, acao: 'cancelada' });
+  emitirSessao(res.sessaoId, 'votacao:cancelada', { sessaoId: res.sessaoId, votacaoId: id });
+  emitirSessao(res.sessaoId, 'votacoes:atualizada', { sessaoId: res.sessaoId, votacaoId: id, acao: 'cancelada' });
+  emitirEtapaAlterada(res.sessaoId, res.transicao);
   return obterVotacao(id);
 }
 
 export async function registrarDesempate(id, { voto }, user, meta = {}) {
   if (!['sim', 'nao'].includes(voto)) throw badRequest('VOTO_INVALIDO', 'O voto de desempate deve ser sim ou nao.');
-  const sessaoId = await sequelize.transaction(async (t) => {
+  const res = await sequelize.transaction(async (t) => {
     const opts = { transaction: t };
     const v = await q1('SELECT * FROM votacoes WHERE id = $1 FOR UPDATE', [id], opts);
     if (!v) throw notFound('VOTACAO_NAO_ENCONTRADA', 'Votação não encontrada.');
@@ -868,10 +935,12 @@ export async function registrarDesempate(id, { voto }, user, meta = {}) {
         dados: { votacaoId: id, votoDesempate: voto, resultadoNovo: novo, empate: { sim: r.sim, nao: r.nao } }, ip: meta.ip, userAgent: meta.userAgent },
       opts,
     );
-    return v.sessao_id;
+    const transicao = await aoConcluirVotacaoTx(v.sessao_id, { transaction: t, user, votacaoId: id, meta });
+    return { sessaoId: v.sessao_id, transicao };
   });
-  emitirSessao(sessaoId, 'votacao:desempate', { sessaoId, votacaoId: id, resultado: voto === 'sim' ? 'aprovada' : 'rejeitada', voto });
-  emitirSessao(sessaoId, 'votacoes:atualizada', { sessaoId, votacaoId: id, acao: 'desempate' });
+  emitirSessao(res.sessaoId, 'votacao:desempate', { sessaoId: res.sessaoId, votacaoId: id, resultado: voto === 'sim' ? 'aprovada' : 'rejeitada', voto });
+  emitirSessao(res.sessaoId, 'votacoes:atualizada', { sessaoId: res.sessaoId, votacaoId: id, acao: 'desempate' });
+  emitirEtapaAlterada(res.sessaoId, res.transicao);
   return obterVotacao(id);
 }
 

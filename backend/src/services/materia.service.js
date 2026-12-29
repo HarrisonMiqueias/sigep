@@ -359,7 +359,7 @@ export async function adicionarItemPauta(sessaoId, { materiaId, etapa = 'ordem_d
     const { pauta } = await lockSessaoPauta(sessaoId, t);
     const m = await q1('SELECT * FROM materias WHERE id = $1 AND excluido_em IS NULL FOR UPDATE', [materiaId], opts);
     if (!m) throw notFound('MATERIA_NAO_ENCONTRADA', 'Matéria não encontrada.');
-    if (['aprovada', 'rejeitada'].includes(m.situacao)) throw conflict('MATERIA_JA_VOTADA', 'Matéria já votada não pode ser incluída novamente na pauta.');
+    if (['aprovada', 'rejeitada', 'arquivada', 'retirada'].includes(m.situacao)) throw conflict('MATERIA_JA_VOTADA', 'Matéria encerrada não pode ser incluída novamente na pauta.');
     const dup = await q1('SELECT id FROM pauta_itens WHERE pauta_id = $1 AND materia_id = $2', [pauta.id, materiaId], opts);
     if (dup) throw conflict('MATERIA_JA_NA_PAUTA', 'A matéria já está incluída nesta pauta.');
     const prox = await q1('SELECT COALESCE(MAX(ordem), 0) + 1 AS proximo FROM pauta_itens WHERE pauta_id = $1', [pauta.id], opts);

@@ -20,6 +20,7 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
   const podeOperar = temPermissao('discursos.operar');
   const [dados, setDados] = useState(null);
   const [sessao, setSessao] = useState(null);
+  const [estadoSessao, setEstadoSessao] = useState(null);
   const [tipos, setTipos] = useState([]);
   const [vereadores, setVereadores] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -39,10 +40,11 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
     try {
       const [rd, rs] = await Promise.all([
         api.get('/discursos', { params: { sessaoId } }),
-        api.get(`/sessoes/${sessaoId}`).catch(() => ({ data: null })),
+        api.get(`/sessoes/${sessaoId}/estado`).catch(() => ({ data: null })),
       ]);
       setDados(rd.data);
-      setSessao(rs.data);
+      setEstadoSessao(rs.data || null);
+      setSessao(rs.data?.sessao || null);
       const agoraLocal = Date.now();
       setOffsetServidor(Date.parse(rd.data.servidorEm) - agoraLocal);
       setAgora(agoraLocal);
@@ -104,6 +106,10 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
   const emAlerta = atual?.em_andamento && !atual.em_aparte && restanteAtual <= Math.max(...alertas, 0) * 1000 && restanteAtual > 0;
   const esgotado = atual?.em_andamento && !atual.em_aparte && restanteAtual <= 0;
   const sessaoEmAndamento = sessao?.situacao === 'em_andamento';
+  const etapaAtualPapel = estadoSessao?.etapaAtualPapel || null;
+  const etapaAtualNome = estadoSessao?.etapas?.find((e) => e.chave === (sessao?.etapa_atual_chave || estadoSessao?.sessao?.etapa_atual_chave))?.nome || '—';
+  const discursosHabilitados = Boolean(sessaoEmAndamento && etapaAtualPapel === 'encerramento');
+  const podeOperarAgora = Boolean(podeOperar && discursosHabilitados);
 
   useAlertaTempo({
     id: atual?.em_andamento && !atual.em_aparte ? `discurso-${atual.id}` : null,
@@ -164,10 +170,12 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
     <div>
       <Feedback erro={erro} sucesso={sucesso} aoFecharErro={() => setErro('')} aoFecharSucesso={() => setSucesso('')} />
       {carregando && !dados ? <div className="small texto-suave mb-2">Carregando painel de discursos...</div> : null}
-      {!sessaoEmAndamento && dados ? (
+      {!discursosHabilitados && dados ? (
         <div className="alert alert-warning py-2 small">
           <i className="bi bi-info-circle me-1" />
-          O painel de discursos está disponível para operação quando a sessão está em andamento (situação atual: {rotulo('sessaoSituacao', sessao?.situacao)}).
+          {sessao?.situacao !== 'em_andamento'
+            ? `O painel de discursos está disponível para operação quando a sessão está em andamento, na etapa de Encerramento (situação atual: ${rotulo('sessaoSituacao', sessao?.situacao)}).`
+            : `Os discursos e apartes ficam habilitados na etapa de Encerramento (etapa atual: ${etapaAtualNome}).`}
         </div>
       ) : null}
 
@@ -181,7 +189,7 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
             <div className="sigep-card-body">
               {!atual ? (
                 <Vazio icone="bi-mic-mute" titulo="Nenhum pronunciamento em andamento">
-                  {sessaoEmAndamento && podeOperar ? 'Inicie o próximo orador da fila ou inscreva um parlamentar.' : 'Aguarde o início da fala.'}
+                  {podeOperarAgora ? 'Inicie o próximo orador da fila ou inscreva um parlamentar.' : 'Os discursos e apartes ficam habilitados na etapa de Encerramento.'}
                 </Vazio>
               ) : (
                 <>
@@ -214,7 +222,7 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
                           <strong><i className="bi bi-chat-dots me-1" />Aparte em curso: {aparte.nome_parlamentar}</strong>
                           <div className="small">Tempo restante do aparte: <strong className="mono">{formatarRestante(restanteAparte)}</strong></div>
                         </div>
-                        {podeOperar ? (
+                        {podeOperarAgora ? (
                           <button type="button" className="btn btn-sm btn-dourado" disabled={ocupado} onClick={() => executar(() => api.post(`/discursos/apartes/${aparte.id}/encerrar`, {}), 'Aparte encerrado; fala retomada.')}>
                             Encerrar aparte
                           </button>
@@ -223,7 +231,7 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
                     </div>
                   ) : null}
 
-                  {podeOperar ? (
+                  {podeOperarAgora ? (
                     <div className="d-flex gap-2 flex-wrap mt-3">
                       {atual.status === 'em_andamento' && !atual.em_aparte ? (
                         <button type="button" className="btn btn-sm btn-outline-sigep" disabled={ocupado} onClick={() => executar(() => api.post(`/discursos/${atual.id}/pausar`, {}), 'Discurso pausado.')}>
@@ -263,9 +271,9 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
                       <div className="small texto-suave">{p.tipo_nome} · {formatarSegundos(p.tempo_seg || p.tempo_solicitado_seg || 0)}{p.partido_sigla ? ` · ${p.partido_sigla}` : ''}</div>
                       {p.materia_numero ? <div className="small">Matéria: {p.materia_tipo_sigla || ''} {p.materia_numero}/{p.materia_ano}</div> : null}
                     </div>
-                    {podeOperar ? (
+                    {podeOperarAgora ? (
                       <div className="d-flex flex-wrap gap-1 justify-content-end">
-                        {idx === 0 && sessaoEmAndamento ? (
+                        {idx === 0 ? (
                           <button type="button" className="btn btn-sm btn-sigep" disabled={ocupado || Boolean(atual)} title={atual ? 'Encerre a fala atual primeiro' : 'Iniciar pronunciamento'} onClick={() => iniciar(p.id)}>
                             <i className="bi bi-play-fill" /> Iniciar
                           </button>
@@ -295,7 +303,7 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
                   <div>
                     <strong>{a.nome_parlamentar}</strong> <span className="small texto-suave">solicitou aparte de {a.tempo_seg || 60}s às {formatarDataHora(a.solicitado_em)}</span>
                   </div>
-                  {podeOperar ? (
+                  {podeOperarAgora ? (
                     <div className="d-flex gap-1">
                       <button type="button" className="btn btn-sm btn-sigep" disabled={ocupado} onClick={() => { setTempoAparte(a.tempo_seg || 60); setModalAparte(a); }}>Autorizar</button>
                       <button type="button" className="btn btn-sm btn-outline-danger" disabled={ocupado} onClick={() => executar(() => api.post(`/discursos/apartes/${a.id}/responder`, { autorizar: false }), 'Aparte negado.')}>Negar</button>
@@ -337,7 +345,10 @@ export default function GestaoDiscursos({ sessaoId, atualizacao = 0, aoMudar }) 
                   <Campo rotulo="Tempo solicitado (segundos — opcional)">
                     <input type="number" min="5" max="7200" className="form-control" value={inscricao.tempoSolicitadoSeg} onChange={(e) => setInscricao((i) => ({ ...i, tempoSolicitadoSeg: e.target.value }))} placeholder="Usa o tempo padrão do tipo" />
                   </Campo>
-                  <button type="submit" className="btn btn-sigep w-100" disabled={ocupado || !sessaoEmAndamento}>
+                  {!discursosHabilitados ? (
+                    <div className="small texto-suave mb-2"><i className="bi bi-lock me-1" />A inscrição é liberada na etapa de Encerramento.</div>
+                  ) : null}
+                  <button type="submit" className="btn btn-sigep w-100" disabled={ocupado || !discursosHabilitados}>
                     <i className="bi bi-plus-lg me-1" /> Inscrever na fila
                   </button>
                 </form>

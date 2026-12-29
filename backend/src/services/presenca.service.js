@@ -4,6 +4,7 @@ import { uuid } from '../utils/helpers.js';
 import { auditar } from './auditoria.service.js';
 import { emitirSessao } from '../realtime/events.js';
 import { calcularQuorumSessao } from './quorum.service.js';
+import { aoCompletarPresencasTx, emitirEtapaAlterada } from './etapa.service.js';
 
 /** Sessão atualmente em curso (em andamento ou suspensa). */
 export async function obterSessaoAtiva(opts = {}) {
@@ -140,7 +141,12 @@ export async function registrarPresencaTablet({ sessaoId, user, ip, userAgent })
     );
 
     const atualizada = await carregarPresencaCompleta(sessaoId, vereadorId, { transaction: t });
-    return { jaRegistrada: false, presenca: atualizada, sessao };
+    const transicao = await aoCompletarPresencasTx(sessaoId, {
+      transaction: t,
+      user,
+      meta: { ip, userAgent },
+    });
+    return { jaRegistrada: false, presenca: atualizada, sessao, transicao };
   });
 
   if (!result.jaRegistrada) {
@@ -152,6 +158,7 @@ export async function registrarPresencaTablet({ sessaoId, user, ip, userAgent })
       origem: 'tablet',
       registradoEm: result.presenca.registrado_em,
     });
+    emitirEtapaAlterada(sessaoId, result.transicao);
     await emitirQuorumAtualizado(sessaoId);
   }
   return { presenca: result.presenca, jaRegistrada: result.jaRegistrada };
@@ -354,7 +361,12 @@ export async function acaoPresencaOperador({ sessaoId, vereadorId, acao, justifi
       { transaction: t },
     );
     const atualizada = await carregarPresencaCompleta(sessaoId, vereadorId, { transaction: t });
-    return { presenca: atualizada };
+    const transicao = await aoCompletarPresencasTx(sessaoId, {
+      transaction: t,
+      user,
+      meta,
+    });
+    return { presenca: atualizada, transicao };
   });
 
   emitirSessao(sessaoId, 'presenca:registrada', {
@@ -364,8 +376,9 @@ export async function acaoPresencaOperador({ sessaoId, vereadorId, acao, justifi
     acao,
     origem: 'operador',
   });
+  emitirEtapaAlterada(sessaoId, result.transicao);
   await emitirQuorumAtualizado(sessaoId);
-  return result;
+  return { presenca: result.presenca };
 }
 
 export { uuid };

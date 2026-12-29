@@ -30,6 +30,15 @@ describe('Segurança e integridade da votação (concorrência, timer, cancelame
     estrutura = await criarEstrutura(app, admin.token, 9);
     cenario = await prepararSessao(app, admin.token, estrutura, { iniciar: true, presenca: true });
     sid = cenario.sessao.id;
+
+    // Votação âncora preparada na Ordem do Dia: mantém a sessão nessa etapa enquanto
+    // os cenários desta suíte abrem e encerram suas próprias votações.
+    await prepararVotacao(app, admin.token, sid, {
+      materias: [{ materiaId: cenario.materias[9].id }],
+      modalidade: 'nominal',
+      titulo: 'Votação reserva da suíte de segurança',
+      regras: { tipoMaioria: 'simples', baseCalculo: 'presentes' },
+    });
   });
 
   afterAll(() => {
@@ -100,8 +109,13 @@ describe('Segurança e integridade da votação (concorrência, timer, cancelame
     );
     expect(votoT0.voto).toBe('sim');
 
-    const encerrada = await supertest(app).post(`/api/votacoes/${prep.id}/encerrar`).set(auth(admin.token)).send({});
+    // Todos os aptos votaram: a votação já foi encerrada automaticamente no último voto
+    const encerrarManual = await supertest(app).post(`/api/votacoes/${prep.id}/encerrar`).set(auth(admin.token)).send({});
+    expect(encerrarManual.status).toBe(409);
+    expect(encerrarManual.body.erro.codigo).toBe('VOTACAO_NAO_ABERTA');
+    const encerrada = await supertest(app).get(`/api/votacoes/${prep.id}`).set(auth(admin.token));
     expect(encerrada.status).toBe(200);
+    expect(encerrada.body.status).toBe('encerrada');
     expect(encerrada.body.resultado).toMatchObject({ resultado: 'aprovada', sim: 5, nao: 3, abstencao: 1, total_votos: 9 });
   });
 

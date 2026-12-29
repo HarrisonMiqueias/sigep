@@ -4,9 +4,13 @@ import { uuid, paraInt } from '../utils/helpers.js';
 import { auditar } from './auditoria.service.js';
 import { emitirSessao } from '../realtime/events.js';
 import { calcularQuorumSessao, listarPresencasSessao, ocupantesAtuaisLegislatura } from './quorum.service.js';
-import { montarEstadoDiscursos, pausarDiscursoAtivoPorSistema, encerrarDiscursoAtivoPorSistema } from './discurso.service.js';
+import { montarEstadoDiscursos, pausarDiscursoAtivoPorSistema } from './discurso.service.js';
 import { listarVotacoesSessao } from './votacao.service.js';
 import { obterPautaSessao } from './materia.service.js';
+import {
+  PAPEIS_ETAPA, resolverEtapasPorPapel, papelDaEtapaAtual, presencaCompleta, aoCompletarPresencasTx,
+  emitirEtapaAlterada,
+} from './etapa.service.js';
 
 export const TELAS_TELAO = ['auto', 'sessao', 'pauta', 'quorum', 'votacao', 'resultado', 'discurso'];
 export const OCORRENCIA_TIPOS = ['informacao', 'suspensao', 'incidente', 'impedimento', 'outro'];
@@ -101,7 +105,7 @@ export async function listarOcorrencias(sessaoId, opts = {}) {
 export async function montarEstadoSessaoStaff(sessaoId) {
   const sessao = await obterSessao(sessaoId);
   if (!sessao) return null;
-  const [etapas, quorum, presencas, pauta, votacoes, discursos, ocorrencias] = await Promise.all([
+  const [etapas, quorum, presencas, pauta, votacoes, discursos, ocorrencias, presenca] = await Promise.all([
     listarEtapas(sessaoId),
     calcularQuorumSessao(sessaoId),
     listarPresencasSessao(sessaoId),
@@ -109,7 +113,21 @@ export async function montarEstadoSessaoStaff(sessaoId) {
     listarVotacoesSessao(sessaoId),
     montarEstadoDiscursos(sessaoId),
     listarOcorrencias(sessaoId),
+    presencaCompleta(sessaoId),
   ]);
+  const etapaAtualPapel = papelDaEtapaAtual(sessao, etapas);
+  const pautaPublicada = Boolean(pauta && pauta.status === 'publicada' && (pauta.itens || []).length > 0);
+  const pendenciasDiscursos = Boolean(
+    discursos?.atual
+    || discursos?.aparteAtivo
+    || (discursos?.apartesPendentes || []).length
+    || (discursos?.proximos || []).length,
+  );
+  const votacoesPendentes = votacoes.filter((v) => ['preparada', 'aberta'].includes(v.status)).length;
+  const podeEncerrarSessao = etapaAtualPapel === PAPEIS_ETAPA.ENCERRAMENTO
+    && votacoesPendentes === 0
+    && !pendenciasDiscursos
+    && ['em_andamento', 'suspensa'].includes(sessao.situacao);
   return {
     sessao,
     etapas,
@@ -119,6 +137,13 @@ export async function montarEstadoSessaoStaff(sessaoId) {
     votacoes,
     discursos,
     ocorrencias,
+    etapaAtualPapel,
+    presencaCompleta: presenca.completa,
+    presencasPendentes: presenca.ausentes,
+    pautaPublicada,
+    pendenciasDiscursos,
+    votacoesPendentes,
+    podeEncerrarSessao,
     servidorEm: new Date().toISOString(),
   };
 }
@@ -324,12 +349,18 @@ export async function iniciarSessao(id, user, meta = {}) {
     if (!s) throw notFound('SESSAO_NAO_ENCONTRADA', 'Sessão não encontrada.');
     if (s.situacao === 'em_andamento') throw conflict('SESSAO_JA_INICIADA', 'A sessão já está em andamento.');
     if (!['agendada', 'em_preparacao'].includes(s.situacao)) throw conflict('SESSAO_NAO_INICIAVEL', `A sessão está ${s.situacao} e não pode ser iniciada.`);
+    const pauta = await obterPautaSessao(id, { somentePublicada: true }, opts);
+    if (!pauta || !(pauta.itens || []).length) {
+      throw conflict('PAUTA_NAO_PUBLICADA', 'Inclua ao menos uma matéria e publique a pauta antes de iniciar a sessão.');
+    }
     // A ausência de quórum não impede a abertura da sessão: o check-in dos parlamentares
     // ocorre com a sessão já em andamento. O quórum é exigido para a deliberação (abertura de votação).
     const quorum = await calcularQuorumSessao(id, opts);
     const semQuorumAbertura = !quorum.quorumAbertura.atingido;
     const agora = new Date().toISOString();
-    const primeira = await q1('SELECT * FROM sessao_etapas WHERE sessao_id = $1 ORDER BY ordem LIMIT 1', [id], opts);
+    const etapas = await q('SELECT * FROM sessao_etapas WHERE sessao_id = $1 ORDER BY ordem', [id], opts);
+    const papeis = resolverEtapasPorPapel(etapas);
+    const primeira = papeis.abertura || etapas[0] || null;
     if (primeira) {
       await exec(
         `UPDATE sessao_etapas SET status = 'atual', iniciada_em = COALESCE(iniciada_em, $2), responsavel_usuario_id = $3 WHERE id = $1`,
@@ -353,10 +384,12 @@ export async function iniciarSessao(id, user, meta = {}) {
         ip: meta.ip, userAgent: meta.userAgent },
       opts,
     );
-    return { chave: primeira?.chave || null };
+    const transicao = await aoCompletarPresencasTx(id, { transaction: t, user, meta });
+    return { chave: transicao.alterou ? transicao.chave : (primeira?.chave || null), transicao };
   });
 
   emitirSessao(id, 'sessao:aberta', { sessaoId: id, situacao: 'em_andamento', etapaAtual: res.chave, servidorEm: new Date().toISOString() });
+  emitirEtapaAlterada(id, res.transicao);
   emitirSessao(id, 'sessao:atualizada', { sessaoId: id });
   return montarEstadoSessaoStaff(id);
 }
@@ -388,7 +421,7 @@ export async function suspenderSessao(id, { motivo = null } = {}, user, meta = {
 }
 
 export async function retomarSessao(id, user, meta = {}) {
-  await sequelize.transaction(async (t) => {
+  const transicao = await sequelize.transaction(async (t) => {
     const opts = { transaction: t };
     const s = await q1('SELECT * FROM sessoes WHERE id = $1 AND excluido_em IS NULL FOR UPDATE', [id], opts);
     if (!s) throw notFound('SESSAO_NAO_ENCONTRADA', 'Sessão não encontrada.');
@@ -401,8 +434,11 @@ export async function retomarSessao(id, user, meta = {}) {
       { usuario: user, acao: 'sessao.retomada', modulo: 'sessoes', entidade: 'sessao', entidadeId: id, sessaoId: id, descricao: 'Sessão retomada.', dados: { suspensaEm: s.suspensa_em }, ip: meta.ip, userAgent: meta.userAgent },
       opts,
     );
+    // Presenças ajustadas durante a suspensão podem completar a Abertura.
+    return aoCompletarPresencasTx(id, { transaction: t, user, meta });
   });
   emitirSessao(id, 'sessao:retomada', { sessaoId: id, situacao: 'em_andamento' });
+  emitirEtapaAlterada(id, transicao);
   emitirSessao(id, 'sessao:atualizada', { sessaoId: id });
   return montarEstadoSessaoStaff(id);
 }
@@ -413,11 +449,36 @@ export async function encerrarSessao(id, user, meta = {}) {
     const s = await q1('SELECT * FROM sessoes WHERE id = $1 AND excluido_em IS NULL FOR UPDATE', [id], opts);
     if (!s) throw notFound('SESSAO_NAO_ENCONTRADA', 'Sessão não encontrada.');
     if (!['em_andamento', 'suspensa'].includes(s.situacao)) throw conflict('SESSAO_NAO_ENCERRAVEL', 'Somente sessão em andamento ou suspensa pode ser encerrada.');
+    const etapas = await q('SELECT * FROM sessao_etapas WHERE sessao_id = $1 ORDER BY ordem', [id], opts);
+    if (papelDaEtapaAtual(s, etapas) !== PAPEIS_ETAPA.ENCERRAMENTO) {
+      throw conflict('ETAPA_NAO_HABILITADA', 'A sessão só pode ser encerrada na etapa de Encerramento, após a conclusão das votações.');
+    }
     const votacaoAberta = await q1(`SELECT id, titulo FROM votacoes WHERE sessao_id = $1 AND status = 'aberta' LIMIT 1`, [id], opts);
     if (votacaoAberta) throw conflict('VOTACAO_ABERTA', 'Encerre a votação aberta antes de encerrar a sessão.', { votacaoId: votacaoAberta.id });
+    const votacaoPreparada = await q1(`SELECT id, titulo FROM votacoes WHERE sessao_id = $1 AND status = 'preparada' LIMIT 1`, [id], opts);
+    if (votacaoPreparada) {
+      throw conflict('VOTACAO_PENDENTE', 'Conclua ou cancele as votações preparadas antes de encerrar a sessão.', { votacaoId: votacaoPreparada.id });
+    }
+    const pendencias = await q1(
+      `SELECT
+         (SELECT count(*)::int FROM discursos WHERE sessao_id = $1 AND status IN ('em_andamento','pausado')) AS discursos_ativos,
+         (SELECT count(*)::int FROM discurso_apartes a JOIN discursos d ON d.id = a.discurso_id
+           WHERE d.sessao_id = $1 AND a.status IN ('solicitado','autorizado')) AS apartes_pendentes,
+         (SELECT count(*)::int FROM discurso_inscricoes WHERE sessao_id = $1 AND status IN ('inscrito','em_fala')) AS inscricoes_pendentes`,
+      [id],
+      opts,
+    );
+    const totalPendencias = Number(pendencias?.discursos_ativos || 0)
+      + Number(pendencias?.apartes_pendentes || 0)
+      + Number(pendencias?.inscricoes_pendentes || 0);
+    if (totalPendencias > 0) {
+      throw conflict('DISCURSOS_PENDENTES', 'Conclua todos os discursos e apartes antes de encerrar a sessão.', {
+        discursosAtivos: Number(pendencias.discursos_ativos || 0),
+        apartesPendentes: Number(pendencias.apartes_pendentes || 0),
+        inscricoesPendentes: Number(pendencias.inscricoes_pendentes || 0),
+      });
+    }
 
-    await encerrarDiscursoAtivoPorSistema(id, t, user, 'sessao_encerrada');
-    await exec(`UPDATE discurso_inscricoes SET status = 'ausente' WHERE sessao_id = $1 AND status = 'inscrito'`, [id], opts);
     const agora = new Date().toISOString();
     await exec(`UPDATE sessao_etapas SET status = 'concluida', concluida_em = COALESCE(concluida_em, $2) WHERE sessao_id = $1 AND status IN ('atual','pendente')`, [id, agora], opts);
     await exec(`UPDATE sessoes SET situacao = 'encerrada', encerramento_em = $2, encerrado_por = $3 WHERE id = $1`, [id, agora, user?.id || null], opts);
@@ -464,37 +525,13 @@ export async function encerrarSessao(id, user, meta = {}) {
   return montarEstadoSessaoStaff(id);
 }
 
-export async function definirEtapa(sessaoId, { etapaId, chave }, user, meta = {}) {
-  const res = await sequelize.transaction(async (t) => {
-    const opts = { transaction: t };
-    const s = await q1('SELECT * FROM sessoes WHERE id = $1 AND excluido_em IS NULL FOR UPDATE', [sessaoId], opts);
-    if (!s) throw notFound('SESSAO_NAO_ENCONTRADA', 'Sessão não encontrada.');
-    if (s.situacao !== 'em_andamento') throw conflict('SESSAO_NAO_ABERTA', 'Somente é possível alterar a etapa com a sessão em andamento.');
-    const aberta = await q1(`SELECT id FROM votacoes WHERE sessao_id = $1 AND status = 'aberta' LIMIT 1`, [sessaoId], opts);
-    if (aberta) throw conflict('VOTACAO_ABERTA', 'Encerre a votação aberta antes de alterar a etapa da sessão.');
-    const etapas = await q('SELECT * FROM sessao_etapas WHERE sessao_id = $1 ORDER BY ordem', [sessaoId], opts);
-    const alvo = etapaId ? etapas.find((e) => e.id === etapaId) : etapas.find((e) => e.chave === chave);
-    if (!alvo) throw notFound('ETAPA_NAO_ENCONTRADA', 'Etapa da sessão não encontrada.');
-    const agora = new Date().toISOString();
-    for (const e of etapas) {
-      if (e.ordem < alvo.ordem && e.status !== 'concluida') {
-        await exec(`UPDATE sessao_etapas SET status = 'concluida', concluida_em = COALESCE(concluida_em, $2) WHERE id = $1`, [e.id, agora], opts);
-      }
-    }
-    await exec(`UPDATE sessao_etapas SET status = 'atual', iniciada_em = COALESCE(iniciada_em, $2), concluida_em = NULL WHERE id = $1`, [alvo.id, agora], opts);
-    await exec(`UPDATE sessoes SET etapa_atual_chave = $2 WHERE id = $1`, [sessaoId, alvo.chave], opts);
-    await q(`INSERT INTO sessao_eventos (sessao_id, tipo, descricao, dados, usuario_id) VALUES ($1,'etapa',$2,$3::jsonb,$4) RETURNING id`, [
-      sessaoId, `Etapa alterada para: ${alvo.nome}.`, JSON.stringify({ chave: alvo.chave, nome: alvo.nome, ordem: alvo.ordem }), user?.id || null,
-    ], opts);
-    await auditar(
-      { usuario: user, acao: 'sessao.etapa_alterada', modulo: 'sessoes', entidade: 'sessao', entidadeId: sessaoId, sessaoId, descricao: `Etapa da sessão alterada para "${alvo.nome}".`, dados: { chave: alvo.chave, ordem: alvo.ordem, anterior: s.etapa_atual_chave }, ip: meta.ip, userAgent: meta.userAgent },
-      opts,
-    );
-    return { chave: alvo.chave, nome: alvo.nome };
-  });
-  emitirSessao(sessaoId, 'etapa:alterada', { sessaoId, ...res });
-  emitirSessao(sessaoId, 'sessao:atualizada', { sessaoId });
-  return montarEstadoSessaoStaff(sessaoId);
+export async function definirEtapa(sessaoId) {
+  const s = await q1('SELECT id FROM sessoes WHERE id = $1 AND excluido_em IS NULL', [sessaoId]);
+  if (!s) throw notFound('SESSAO_NAO_ENCONTRADA', 'Sessão não encontrada.');
+  throw conflict(
+    'ETAPA_AUTOMATICA',
+    'As etapas da sessão são definidas automaticamente pelo sistema conforme a presença, as votações e os discursos.',
+  );
 }
 
 export async function atualizarTelaTelao(sessaoId, { tela }, user, meta = {}) {

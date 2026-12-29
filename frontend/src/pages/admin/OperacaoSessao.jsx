@@ -16,6 +16,12 @@ const ETAPAS_PAUTA = [
   { valor: 'ordem_do_dia', rotulo: 'Ordem do dia' },
   { valor: 'expediente', rotulo: 'Expediente' },
 ];
+const STATUS_MATERIA_ENCERRADA = ['aprovada', 'rejeitada', 'arquivada', 'retirada'];
+const DICAS_ETAPA = {
+  abertura: 'Avança automaticamente para Ordem do Dia quando todos os parlamentares registrarem presença ou justificativa de ausência.',
+  ordem_do_dia: 'Preparação e votação liberadas. Avança automaticamente para Encerramento quando todas as votações forem concluídas.',
+  encerramento: 'Discursos e apartes habilitados. O encerramento da sessão é liberado após concluir discursos e apartes.',
+};
 
 const ACOES_PRESENCA = {
   registrar: { rotulo: 'Registrar presença', icone: 'bi-check2-circle', classe: 'btn-sigep', dica: 'Registro excepcional de presença pelo operador. Exige justificativa.' },
@@ -272,6 +278,15 @@ export default function OperacaoSessao() {
   const encerrada = ['encerrada', 'cancelada'].includes(s.situacao);
   const ativa = emAndamento || suspensa;
   const etapaAtual = etapas.find((e) => e.chave === s.etapa_atual_chave);
+  const etapaAtualPapel = estado.etapaAtualPapel;
+  const materiasNaPauta = new Set((pauta?.itens || []).map((i) => i.materia_id));
+  const materiasDisponiveis = materias.filter(
+    (m) => !STATUS_MATERIA_ENCERRADA.includes(m.situacao) && !materiasNaPauta.has(m.id),
+  );
+  const motivosEncerramento = [];
+  if (etapaAtualPapel !== 'encerramento') motivosEncerramento.push('Conclua as votações para chegar à etapa de Encerramento.');
+  if (estado.votacoesPendentes > 0) motivosEncerramento.push('Há votações preparadas ou abertas.');
+  if (estado.pendenciasDiscursos) motivosEncerramento.push('Há discursos, apartes ou inscrições pendentes.');
   const presentes = quorum?.presentes ?? 0;
 
   return (
@@ -333,7 +348,8 @@ export default function OperacaoSessao() {
               <StatusBadge valor={s.situacao} rotulo={rotulo('sessaoSituacao', s.situacao)} />
               <div className="d-flex gap-2 flex-wrap justify-content-end">
                 {agendada && podeIniciar ? (
-                  <button type="button" className="btn btn-light btn-sm" disabled={ocupado}
+                  <button type="button" className="btn btn-light btn-sm" disabled={ocupado || !estado.pautaPublicada}
+                    title={estado.pautaPublicada ? 'Iniciar sessão' : 'Inclua ao menos uma matéria na pauta e publique-a para iniciar.'}
                     onClick={() => { if (window.confirm('Iniciar a sessão? O registro de presenças será liberado nos tablets e o telão será ativado.')) acaoSessao('iniciar', {}, 'Sessão iniciada.'); }}>
                     <i className="bi bi-play-fill me-1" /> Iniciar
                   </button>
@@ -350,8 +366,9 @@ export default function OperacaoSessao() {
                   </button>
                 ) : null}
                 {ativa && podeEncerrar ? (
-                  <button type="button" className="btn btn-outline-light btn-sm" disabled={ocupado}
-                    onClick={() => { if (window.confirm('Encerrar a sessão? Esta ação é definitiva e encerra votação/discursos em andamento.')) acaoSessao('encerrar', {}, 'Sessão encerrada.'); }}>
+                  <button type="button" className="btn btn-outline-light btn-sm" disabled={ocupado || !estado.podeEncerrarSessao}
+                    title={estado.podeEncerrarSessao ? 'Encerrar sessão' : 'Disponível na etapa de Encerramento, após concluir votações, discursos e apartes.'}
+                    onClick={() => { if (window.confirm('Encerrar a sessão? Esta ação é definitiva e só está disponível após a conclusão de votações, discursos e apartes.')) acaoSessao('encerrar', {}, 'Sessão encerrada.'); }}>
                     <i className="bi bi-stop-fill me-1" /> Encerrar
                   </button>
                 ) : null}
@@ -384,37 +401,46 @@ export default function OperacaoSessao() {
         <div className="col-lg-5">
           {etapas.length ? (
             <div className="sigep-card mb-3">
-              <div className="sigep-card-header"><h5>Etapas da sessão</h5></div>
+              <div className="sigep-card-header"><h5>Etapas automáticas da sessão</h5></div>
               <div className="sigep-card-body">
                 <div className="list-group list-group-flush">
                   {etapas.map((e) => {
                     const atual = e.chave === s.etapa_atual_chave;
                     const concluida = e.status === 'concluida';
                     return (
-                      <button
+                      <div
                         key={e.id}
-                        type="button"
-                        disabled={!emAndamento || !podeOperar || ocupado || atual}
-                        onClick={() => {
-                          if (window.confirm(`Alterar a etapa atual para “${e.nome}”?`)) {
-                            executar(() => api.post(`/sessoes/${sessaoId}/etapa`, { etapaId: e.id }), `Etapa alterada para ${e.nome}.`);
-                          }
-                        }}
-                        className="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2 px-0"
+                        className="list-group-item d-flex justify-content-between align-items-center gap-2 px-0"
                         style={{ background: atual ? '#eef4fb' : undefined, borderLeft: atual ? '3px solid #1a4f8a' : '3px solid transparent', paddingLeft: 12 }}
-                        title={atual ? 'Etapa atual' : 'Clique para definir como etapa atual'}
                       >
                         <span className={atual ? 'fw-semibold' : ''}>
-                          {concluida ? <i className="bi bi-check2-circle text-success me-2" /> : <i className="bi bi-circle me-2 texto-suave" />}
+                          {concluida ? <i className="bi bi-check2-circle text-success me-2" /> : atual ? <i className="bi bi-record-circle text-primary me-2" /> : <i className="bi bi-circle me-2 texto-suave" />}
                           {e.nome}
                         </span>
                         {atual ? <span className="etiqueta etiqueta-info">atual</span> : concluida ? <span className="small texto-suave">concluída</span> : null}
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
-                {!emAndamento ? <div className="small texto-suave mt-2">As etapas podem ser alteradas com a sessão em andamento.</div> : null}
-                {emAndamento && !podeOperar ? <div className="small texto-suave mt-2">Você não tem permissão para alterar a etapa da sessão.</div> : null}
+                {emAndamento && DICAS_ETAPA[etapaAtualPapel] ? (
+                  <div className="alert alert-info py-2 small mt-3 mb-0">
+                    <i className="bi bi-magic me-1" />
+                    {DICAS_ETAPA[etapaAtualPapel]}
+                  </div>
+                ) : null}
+                {agendada && !estado.pautaPublicada ? (
+                  <div className="alert alert-warning py-2 small mt-3 mb-0">
+                    <i className="bi bi-exclamation-triangle me-1" />
+                    Para iniciar a sessão, inclua ao menos uma matéria na pauta e publique-a.
+                  </div>
+                ) : null}
+                {ativa && podeEncerrar && !estado.podeEncerrarSessao && motivosEncerramento.length ? (
+                  <div className="small texto-suave mt-3">
+                    <i className="bi bi-info-circle me-1" />
+                    Encerramento bloqueado: {motivosEncerramento.join(' ')}
+                  </div>
+                ) : null}
+                {!emAndamento && !encerrada ? <div className="small texto-suave mt-2">As etapas avançam automaticamente conforme a sessão é operada.</div> : null}
               </div>
             </div>
           ) : (
@@ -636,18 +662,19 @@ export default function OperacaoSessao() {
                   <div className="small fw-semibold mb-1">Incluir matéria</div>
                   <select className="form-select form-select-sm mb-2" value={itemPauta.materiaId}
                     onChange={(e) => setItemPauta((f) => ({ ...f, materiaId: e.target.value }))}>
-                    <option value="">Selecione a matéria...</option>
-                    {materias.map((m) => (
-                      <option key={m.id} value={m.id}>{m.tipo_sigla} {m.numero}/{m.ano} — {String(m.ementa || '').slice(0, 60)}</option>
+                    <option value="">{materiasDisponiveis.length ? 'Selecione a matéria...' : 'Nenhuma matéria disponível para incluir'}</option>
+                    {materiasDisponiveis.map((m) => (
+                      <option key={m.id} value={m.id}>{m.tipo_sigla} {m.numero}/{m.ano} — {m.ementa}</option>
                     ))}
                   </select>
+                  <div className="form-text mt-0 mb-2">Somente matérias ainda não aprovadas, rejeitadas, arquivadas ou retiradas e que não estejam na pauta.</div>
                   <select className="form-select form-select-sm mb-2" value={itemPauta.etapa}
                     onChange={(e) => setItemPauta((f) => ({ ...f, etapa: e.target.value }))}>
                     {ETAPAS_PAUTA.map((e) => <option key={e.valor} value={e.valor}>{e.rotulo}</option>)}
                   </select>
                   <input className="form-control form-control-sm mb-2" placeholder="Observação (opcional)" value={itemPauta.observacao}
                     onChange={(e) => setItemPauta((f) => ({ ...f, observacao: e.target.value }))} />
-                  <button type="submit" className="btn btn-sm btn-sigep w-100" disabled={ocupado}>
+                  <button type="submit" className="btn btn-sm btn-sigep w-100" disabled={ocupado || !materiasDisponiveis.length}>
                     <i className="bi bi-plus-lg me-1" /> Incluir na pauta
                   </button>
                 </form>

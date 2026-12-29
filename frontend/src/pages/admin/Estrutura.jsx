@@ -23,7 +23,7 @@ const CARGOS = [
   { valor: 'terceiro_secretario', rotulo: '3º Secretário' },
 ];
 
-const ETAPAS_PADRAO_TEXTO = 'abertura: Abertura\nleitura_ata: Leitura e aprovação da ata\nordem_do_dia: Ordem do dia\ndiscussao: Discussão\nvotacao: Votação\nencerramento: Encerramento';
+const ETAPAS_PADRAO_TEXTO = 'abertura: Abertura\nordem_do_dia: Ordem do Dia\nencerramento: Encerramento';
 
 function hoje() { return new Date().toISOString().slice(0, 10); }
 
@@ -606,7 +606,7 @@ function Tipos({ tabela, titulo, podeGerenciar }) {
               <Campo rotulo="Sigla" className="col-md-4" obrigatorio><input className="form-control text-uppercase" maxLength={15} value={form.sigla} onChange={(e) => setForm((f) => ({ ...f, sigla: e.target.value }))} /></Campo>
             )}
             {tabela === 'tipos-sessoes' ? (
-              <Campo rotulo="Etapas" className="col-12" obrigatorio dica="Uma por linha, no formato chave: Nome. A ordem das linhas define a sequência no plenário.">
+              <Campo rotulo="Etapas" className="col-12" obrigatorio dica="Uma por linha, no formato chave: Nome. Use as chaves abertura, ordem_do_dia e encerramento; o sistema controla o avanço automaticamente.">
                 <textarea className="form-control mono" rows="8" value={form.etapasTexto} onChange={(e) => setForm((f) => ({ ...f, etapasTexto: e.target.value }))} />
               </Campo>
             ) : null}

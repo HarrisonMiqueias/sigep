@@ -48,7 +48,8 @@ describe('Arquivos, uploads validados e relatórios exportáveis', () => {
     cenario = await prepararSessao(app, admin.token, estrutura, { nMaterias: 6, iniciar: true, presenca: true });
     sid = cenario.sessao.id;
 
-    // Votação nominal pública aprovada (3 SIM, 2 NÃO)
+    // As duas votações são preparadas na etapa Ordem do Dia antes de qualquer encerramento:
+    // enquanto houver votação preparada, a sessão não avança para o Encerramento.
     const pub = await prepararVotacao(app, admin.token, sid, {
       materias: [{ materiaId: cenario.materias[0].id }],
       modalidade: 'nominal',
@@ -57,11 +58,6 @@ describe('Arquivos, uploads validados e relatórios exportáveis', () => {
       regras: { tipoMaioria: 'simples', baseCalculo: 'presentes', permitirAbstencao: true },
     });
     votacaoPublicaId = pub.id;
-    const fimPub = await abrirEEncerrar(app, admin.token, pub.id, {
-      votos: { 0: 'sim', 1: 'sim', 2: 'sim', 3: 'nao', 4: 'nao' },
-      corpoEncerrar: { estrutura },
-    });
-    expect(fimPub.encerrada.resultado.resultado).toBe('aprovada');
 
     // Votação secreta aprovada por maioria simples (4 SIM, 1 NÃO) — somente totais no relatório
     const sec = await prepararVotacao(app, admin.token, sid, {
@@ -72,6 +68,14 @@ describe('Arquivos, uploads validados e relatórios exportáveis', () => {
       regras: { tipoMaioria: 'simples', baseCalculo: 'presentes', permitirAbstencao: true },
     });
     votacaoSecretaId = sec.id;
+
+    // Votação nominal pública aprovada (3 SIM, 2 NÃO) — encerra automaticamente no último voto
+    const fimPub = await abrirEEncerrar(app, admin.token, pub.id, {
+      votos: { 0: 'sim', 1: 'sim', 2: 'sim', 3: 'nao', 4: 'nao' },
+      corpoEncerrar: { estrutura },
+    });
+    expect(fimPub.encerrada.resultado.resultado).toBe('aprovada');
+
     const fimSec = await abrirEEncerrar(app, admin.token, sec.id, {
       votos: { 0: 'sim', 1: 'sim', 2: 'sim', 3: 'sim', 4: 'nao' },
       corpoEncerrar: { estrutura },

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Gera o PDF oficial do Manual do Usuário do SIGEP a partir de:
+ * Gera o PDF oficial do Manual do Usuário do W2E a partir de:
  *  - frontend/src/data/manual.js (conteúdo das seções)
  *  - frontend/public/manual/*.svg (ilustrações, convertidas para PNG via LibreOffice)
  *
@@ -61,10 +61,10 @@ const doc = new PDFDocument({
   compress: true,
   margins: { top: 66, bottom: 58, left: 46, right: 46 },
   info: {
-    Title: 'Manual do Usuário — SIGEP',
-    Author: 'SIGEP — Sistema Integrado de Gestão Eletrônica do Plenário',
-    Subject: 'Manual completo do usuário do SIGEP',
-    Keywords: 'SIGEP, manual, plenário, votação, sessão, acesso parlamentar, auditoria',
+    Title: 'Manual do Usuário — W2E',
+    Author: 'W2E — Gestão Eletrônica do Plenário',
+    Subject: 'Manual completo do usuário do W2E',
+    Keywords: 'W2E, manual, plenário, votação, sessão, acesso parlamentar, auditoria',
   },
 });
 
@@ -202,11 +202,11 @@ doc.page.margins.bottom = 0;
   gold.stop(0, C.gold2).stop(1, C.gold);
   doc.roundedRect(56, 70, 50, 50, 12).fill(gold);
   fonte(true, 26, C.deep);
-  doc.text('S', 56, 80, { width: 50, align: 'center', lineBreak: false });
+  doc.text('W', 56, 80, { width: 50, align: 'center', lineBreak: false });
   fonte(true, 21, C.white);
-  doc.text('SIGEP', 120, 74, { width: 300 });
+  doc.text('W2E', 120, 74, { width: 300 });
   fonte(false, 8.6, '#9fb3cd');
-  doc.text('SISTEMA INTEGRADO DE GESTÃO ELETRÔNICA DO PLENÁRIO', 120, 102, { width: 380 });
+  doc.text('GESTÃO ELETRÔNICA DO PLENÁRIO', 120, 102, { width: 380 });
 
   // Selo
   doc.roundedRect(56, 196, 212, 28, 14).fillOpacity(1).fill('#173a63').fillOpacity(1);
@@ -217,7 +217,7 @@ doc.page.margins.bottom = 0;
   fonte(true, 34, C.white);
   doc.text('Manual do usuário', 56, 248, { width: W - 112, lineGap: 2 });
   fonte(true, 34, C.gold2);
-  doc.text('SIGEP', 56, 290, { width: W - 112 });
+  doc.text('W2E', 56, 290, { width: W - 112 });
 
   fonte(false, 12.2, '#d5e1f1');
   doc.text(
@@ -405,14 +405,14 @@ for (let i = 0; i < range.count; i++) {
   const H = doc.page.height;
   // Cabeçalho
   fonte(false, 7.8, C.muted);
-  doc.text('SIGEP · Manual do usuário', ML, 28, { width: 200, lineBreak: false });
+  doc.text('W2E · Manual do usuário', ML, 28, { width: 200, lineBreak: false });
   const tituloCurto = meta.titulo.length > 52 ? `${meta.titulo.slice(0, 49)}...` : meta.titulo;
   doc.text(limpar(tituloCurto), W - MR - 300, 28, { width: 300, align: 'right', lineBreak: false });
   doc.moveTo(ML, 42).lineTo(W - MR, 42).lineWidth(0.6).stroke(C.border);
   // Rodapé
   doc.moveTo(ML, H - 38).lineTo(W - MR, H - 38).lineWidth(0.6).stroke(C.border);
   fonte(false, 7.6, C.muted);
-  doc.text('Sistema Integrado de Gestão Eletrônica do Plenário', ML, H - 30, { width: 320, lineBreak: false });
+  doc.text('W2E — Gestão Eletrônica do Plenário', ML, H - 30, { width: 320, lineBreak: false });
   fonte(true, 8, C.navy);
   doc.text(`Página ${i + 1} de ${range.count}`, W - MR - 120, H - 30, { width: 120, align: 'right', lineBreak: false });
   doc.page.margins.bottom = oldBottom;

@@ -6,6 +6,7 @@ import { obterConfig } from './config.service.js';
 import { notificarPorPermissao } from './notificacoes.service.js';
 import { emitirSessao } from '../realtime/events.js';
 import { logger } from '../config/logger.js';
+import { PAPEIS_ETAPA, obterPapelEtapaSessao } from './etapa.service.js';
 
 let intervaloMotor = null;
 let tickEmExecucao = false;
@@ -173,6 +174,10 @@ export async function inscrever({ sessaoId, vereadorId, tipoDiscursoId, materiaI
     if (!sessao) throw notFound('SESSAO_NAO_ENCONTRADA', 'Sessão não encontrada.');
     if (sessao.situacao === 'suspensa') throw conflict('SESSAO_SUSPENSA', 'A sessão está suspensa.');
     if (sessao.situacao !== 'em_andamento') throw conflict('SESSAO_NAO_ABERTA', 'A sessão não está em andamento.');
+    const contextoEtapa = await obterPapelEtapaSessao(sessaoId, { transaction: t });
+    if (contextoEtapa.papel !== PAPEIS_ETAPA.ENCERRAMENTO) {
+      throw conflict('ETAPA_NAO_HABILITADA', 'Os discursos e apartes ficam habilitados na etapa de Encerramento, após a conclusão das votações.');
+    }
 
     const tipo = await q1('SELECT * FROM tipos_discursos WHERE id = $1 AND excluido_em IS NULL AND ativo = true', [tipoDiscursoId], { transaction: t });
     if (!tipo) throw notFound('TIPO_DISCURSO_NAO_ENCONTRADO', 'Tipo de pronunciamento não encontrado ou inativo.');
@@ -239,8 +244,12 @@ export async function reordenarInscricoes(sessaoId, { ids }, user, meta = {}) {
   const atualizadas = await sequelize.transaction(async (t) => {
     const sessao = await q1('SELECT * FROM sessoes WHERE id = $1 AND excluido_em IS NULL FOR UPDATE', [sessaoId], { transaction: t });
     if (!sessao) throw notFound('SESSAO_NAO_ENCOTRADA', 'Sessão não encontrada.');
-    if (!['em_andamento', 'em_preparacao'].includes(sessao.situacao)) {
+    if (sessao.situacao !== 'em_andamento') {
       throw conflict('SESSAO_NAO_ABERTA', 'A ordem de fala só pode ser alterada com a sessão em andamento.');
+    }
+    const contextoEtapa = await obterPapelEtapaSessao(sessaoId, { transaction: t });
+    if (contextoEtapa.papel !== PAPEIS_ETAPA.ENCERRAMENTO) {
+      throw conflict('ETAPA_NAO_HABILITADA', 'A ordem de fala dos discursos só pode ser alterada na etapa de Encerramento.');
     }
     const todas = await q('SELECT id, status FROM discurso_inscricoes WHERE sessao_id = $1', [sessaoId], { transaction: t });
     const pendentes = todas.filter((i) => i.status === 'inscrito').map((i) => i.id);
@@ -332,6 +341,10 @@ export async function iniciarDiscurso(dados, user, meta = {}) {
     if (!sessao) throw notFound('SESSAO_NAO_ENCONTRADA', 'Sessão não encontrada.');
     if (sessao.situacao === 'suspensa') throw conflict('SESSAO_SUSPENSA', 'A sessão está suspensa. Retome antes de iniciar discursos.');
     if (sessao.situacao !== 'em_andamento') throw conflict('SESSAO_NAO_ABERTA', 'A sessão não está em andamento.');
+    const contextoEtapa = await obterPapelEtapaSessao(sessaoId, { transaction: t });
+    if (contextoEtapa.papel !== PAPEIS_ETAPA.ENCERRAMENTO) {
+      throw conflict('ETAPA_NAO_HABILITADA', 'Os discursos e apartes ficam habilitados na etapa de Encerramento, após a conclusão das votações.');
+    }
 
     const ativo = await q1(
       `SELECT id FROM discursos WHERE sessao_id = $1 AND status IN ('em_andamento','pausado') LIMIT 1`,
@@ -621,6 +634,10 @@ export async function solicitarAparte({ discursoId, tempoSeg = null }, user, met
     if (!d) throw notFound('DISCURSO_NAO_ENCONTRADO', 'Discurso não encontrado.');
     if (d.status !== 'em_andamento') throw conflict('DISCURSO_NAO_EM_FALA', 'Somente é possível solicitar aparte durante uma fala em andamento.');
     if (d.vereador_id === user.vereadorId) throw badRequest('APARTE_PROPRIO', 'Não é possível solicitar aparte ao próprio pronunciamento.');
+    const contextoEtapa = await obterPapelEtapaSessao(d.sessao_id, { transaction: t });
+    if (contextoEtapa.papel !== PAPEIS_ETAPA.ENCERRAMENTO) {
+      throw conflict('ETAPA_NAO_HABILITADA', 'Os discursos e apartes ficam habilitados na etapa de Encerramento, após a conclusão das votações.');
+    }
     const presenca = await q1('SELECT * FROM sessao_presencas WHERE sessao_id = $1 AND vereador_id = $2', [d.sessao_id, user.vereadorId], { transaction: t });
     const presente = presenca && presenca.status === 'presente' && (presenca.saida_em === null || presenca.retorno_em !== null);
     if (!presente) throw forbidden('VEREADOR_AUSENTE', 'Somente parlamentares presentes podem solicitar aparte.');

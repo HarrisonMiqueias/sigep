@@ -6,44 +6,17 @@ import { hashSenha } from '../../services/auth.service.js';
 import { auditar } from '../../services/auditoria.service.js';
 import { emailNormalizado } from '../../utils/helpers.js';
 
+const ETAPAS_AUTOMATICAS = [
+  { chave: 'abertura', nome: 'Abertura' },
+  { chave: 'ordem_do_dia', nome: 'Ordem do Dia' },
+  { chave: 'encerramento', nome: 'Encerramento' },
+];
+
 export const TIPOS_SESSOES_BASE = [
-  {
-    nome: 'Sessão Ordinária',
-    sigla: 'SO',
-    etapas: [
-      { chave: 'expediente', nome: 'Expediente' },
-      { chave: 'ordem_do_dia', nome: 'Ordem do Dia' },
-      { chave: 'explicacoes', nome: 'Explicações Pessoais' },
-      { chave: 'encerramento', nome: 'Encerramento' },
-    ],
-  },
-  {
-    nome: 'Sessão Extraordinária',
-    sigla: 'SE',
-    etapas: [
-      { chave: 'abertura', nome: 'Abertura' },
-      { chave: 'ordem_do_dia', nome: 'Ordem do Dia' },
-      { chave: 'encerramento', nome: 'Encerramento' },
-    ],
-  },
-  {
-    nome: 'Sessão Solene',
-    sigla: 'SS',
-    etapas: [
-      { chave: 'abertura', nome: 'Abertura' },
-      { chave: 'homenagens', nome: 'Homenagens' },
-      { chave: 'encerramento', nome: 'Encerramento' },
-    ],
-  },
-  {
-    nome: 'Sessão Especial',
-    sigla: 'SESP',
-    etapas: [
-      { chave: 'abertura', nome: 'Abertura' },
-      { chave: 'deliberacao', nome: 'Deliberação' },
-      { chave: 'encerramento', nome: 'Encerramento' },
-    ],
-  },
+  { nome: 'Sessão Ordinária', sigla: 'SO', etapas: ETAPAS_AUTOMATICAS },
+  { nome: 'Sessão Extraordinária', sigla: 'SE', etapas: ETAPAS_AUTOMATICAS },
+  { nome: 'Sessão Solene', sigla: 'SS', etapas: ETAPAS_AUTOMATICAS },
+  { nome: 'Sessão Especial', sigla: 'SESP', etapas: ETAPAS_AUTOMATICAS },
 ];
 
 export const TIPOS_MATERIAS_BASE = [

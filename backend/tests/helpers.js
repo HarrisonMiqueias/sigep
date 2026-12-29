@@ -2,6 +2,7 @@ import supertest from 'supertest';
 import { criarApp } from '../src/app.js';
 import { resetarSchema, rodarMigrations } from '../src/db/migrator.js';
 import { executarSeedBase } from '../src/db/seeds/base.js';
+import { q1 } from '../src/config/database.js';
 
 export const SENHA_ADMIN = 'Sigep@2026';
 export const SENHA_VEReador = 'Vereador@2026';
@@ -165,8 +166,14 @@ export async function criarEstrutura(app, adminToken, n = 9) {
   };
 }
 
-/** Cria sessão, matérias, pauta publicada e (opcionalmente) inicia e registra presenças. */
-export async function prepararSessao(app, adminToken, estrutura, { nMaterias = 10, iniciar = false, presenca = false } = {}) {
+/** Cria sessão, matérias, pauta (publicada por padrão) e (opcionalmente) inicia e registra presenças. */
+export async function prepararSessao(app, adminToken, estrutura, {
+  nMaterias = 10,
+  iniciar = false,
+  presenca = false,
+  publicarPauta = true,
+  anoMaterias = 2026,
+} = {}) {
   const tiposSessoes = await supertest(app).get('/api/tipos-sessoes').set(auth(adminToken));
   const tipoSessao = tiposSessoes.body.itens.find((t) => t.sigla === 'SO') || tiposSessoes.body.itens[0];
   const tiposMaterias = await supertest(app).get('/api/tipos-materias').set(auth(adminToken));
@@ -190,6 +197,12 @@ export async function prepararSessao(app, adminToken, estrutura, { nMaterias = 1
   if (sessaoRes.status !== 201) throw new Error(`criar sessão: ${sessaoRes.status} ${JSON.stringify(sessaoRes.body)}`);
   const sessao = sessaoRes.body;
 
+  const maxMateria = await q1(
+    'SELECT COALESCE(MAX(numero), 0)::int AS max FROM materias WHERE tipo_materia_id = $1 AND ano = $2 AND excluido_em IS NULL',
+    [tipoMateria.id, anoMaterias],
+  );
+  const numeroBase = Number(maxMateria?.max || 0);
+
   const materias = [];
   for (let i = 0; i < nMaterias; i += 1) {
     const m = await supertest(app)
@@ -197,8 +210,8 @@ export async function prepararSessao(app, adminToken, estrutura, { nMaterias = 1
       .set(auth(adminToken))
       .send({
         tipoMateriaId: tipoMateria.id,
-        ano: 2026,
-        numero: i + 1,
+        ano: anoMaterias,
+        numero: numeroBase + i + 1,
         ementa: `Matéria de teste número ${i + 1}: dispõe sobre assunto de interesse público municipal.`,
         textoIntegral: `Texto integral da matéria de teste ${i + 1}.`,
         autores: [{ vereadorId: estrutura.tablets[i % estrutura.tablets.length].vereadorId, tipo: 'autor' }],
@@ -212,8 +225,10 @@ export async function prepararSessao(app, adminToken, estrutura, { nMaterias = 1
     materias.push(m.body);
   }
 
-  const pub = await supertest(app).post(`/api/pautas/${sessao.id}/publicar`).set(auth(adminToken)).send({});
-  if (pub.status !== 200) throw new Error(`publicar pauta: ${pub.status} ${JSON.stringify(pub.body)}`);
+  if (publicarPauta) {
+    const pub = await supertest(app).post(`/api/pautas/${sessao.id}/publicar`).set(auth(adminToken)).send({});
+    if (pub.status !== 200) throw new Error(`publicar pauta: ${pub.status} ${JSON.stringify(pub.body)}`);
+  }
 
   if (iniciar) {
     const ini = await supertest(app).post(`/api/sessoes/${sessao.id}/iniciar`).set(auth(adminToken)).send({});
@@ -277,6 +292,15 @@ export async function abrirEEncerrar(app, adminToken, votacaoId, { votos, encerr
     .post(`/api/votacoes/${votacaoId}/encerrar`)
     .set(auth(adminToken))
     .send(corpoEncerrar);
-  if (fim.status !== 200) throw new Error(`encerrar votação: ${fim.status} ${JSON.stringify(fim.body)}`);
-  return { abrir: abrir.body, votos: votosRes, encerrada: fim.body };
+  if (fim.status === 200) {
+    return { abrir: abrir.body, votos: votosRes, encerrada: fim.body };
+  }
+  // Quando todos os aptos votam, a votação é encerrada automaticamente pelo backend.
+  if (fim.status === 409 && fim.body?.erro?.codigo === 'VOTACAO_NAO_ABERTA') {
+    const detalhe = await supertest(app).get(`/api/votacoes/${votacaoId}`).set(auth(adminToken));
+    if (detalhe.status === 200 && detalhe.body.status === 'encerrada') {
+      return { abrir: abrir.body, votos: votosRes, encerrada: detalhe.body, encerradaAutomaticamente: true };
+    }
+  }
+  throw new Error(`encerrar votação: ${fim.status} ${JSON.stringify(fim.body)}`);
 }

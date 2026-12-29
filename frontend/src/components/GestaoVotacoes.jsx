@@ -138,6 +138,7 @@ export default function GestaoVotacoes({ sessaoId, atualizacao = 0, aoMudar, emb
   const { temPermissao } = useAuth();
   const [votacoes, setVotacoes] = useState([]);
   const [sessao, setSessao] = useState(null);
+  const [estadoSessao, setEstadoSessao] = useState(null);
   const [materias, setMaterias] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
@@ -171,11 +172,12 @@ export default function GestaoVotacoes({ sessaoId, atualizacao = 0, aoMudar, emb
     try {
       const [rv, rs, rm] = await Promise.all([
         api.get('/votacoes', { params: { sessaoId } }),
-        api.get(`/sessoes/${sessaoId}`).catch(() => ({ data: null })),
+        api.get(`/sessoes/${sessaoId}/estado`).catch(() => ({ data: null })),
         podePreparar ? api.get('/materias', { params: { limite: 100 } }).catch(() => ({ data: { itens: [] } })) : Promise.resolve({ data: { itens: [] } }),
       ]);
       setVotacoes(rv.data.itens || []);
-      setSessao(rs.data);
+      setEstadoSessao(rs.data || null);
+      setSessao(rs.data?.sessao || null);
       setMaterias(rm.data.itens || []);
     } catch (e) {
       setErro(mensagemErro(e, 'Não foi possível carregar as votações.'));
@@ -417,7 +419,26 @@ export default function GestaoVotacoes({ sessaoId, atualizacao = 0, aoMudar, emb
     });
   };
 
-  const podePrepararNestaSessao = sessao && ['em_preparacao', 'em_andamento', 'suspensa'].includes(sessao.situacao);
+  const sessaoEmAndamento = sessao?.situacao === 'em_andamento';
+  const etapaAtualPapel = estadoSessao?.etapaAtualPapel || null;
+  const podePrepararNestaSessao = Boolean(
+    sessaoEmAndamento
+    && etapaAtualPapel === 'ordem_do_dia'
+    && estadoSessao?.presencaCompleta === true,
+  );
+  const podeAbrirNaEtapa = Boolean(sessaoEmAndamento && etapaAtualPapel === 'ordem_do_dia');
+  let motivoPreparacao = null;
+  if (sessao && !sessaoEmAndamento) {
+    motivoPreparacao = 'A preparação de votações fica disponível com a sessão em andamento, na etapa Ordem do Dia.';
+  } else if (sessao && etapaAtualPapel && etapaAtualPapel !== 'ordem_do_dia') {
+    motivoPreparacao = 'A preparação de votações será liberada na etapa Ordem do Dia, após o registro de presença de todos os parlamentares.';
+  } else if (sessao && estadoSessao && estadoSessao.presencaCompleta !== true) {
+    motivoPreparacao = 'Registre a presença ou justificativa de ausência de todos os parlamentares para liberar a preparação da votação.';
+  }
+  const materiasDisponiveis = useMemo(
+    () => materias.filter((m) => !['aprovada', 'rejeitada', 'arquivada', 'retirada'].includes(m.situacao)),
+    [materias],
+  );
   const aberta = votacoes.find((v) => v.status === 'aberta');
 
   return (
@@ -428,12 +449,24 @@ export default function GestaoVotacoes({ sessaoId, atualizacao = 0, aoMudar, emb
           {!embutido ? <h2 className="h6 fw-bold mb-0">Votações da sessão</h2> : null}
           <span className="small texto-suave">{votacoes.length} votação(ões) — {aberta ? '1 aberta no momento' : 'nenhuma aberta'}.</span>
         </div>
-        {podePreparar && podePrepararNestaSessao ? (
-          <button type="button" className="btn btn-sigep btn-sm" onClick={abrirNovo}>
+        {podePreparar ? (
+          <button
+            type="button"
+            className="btn btn-sigep btn-sm"
+            disabled={ocupado || !podePrepararNestaSessao}
+            title={podePrepararNestaSessao ? 'Preparar votação' : (motivoPreparacao || 'Disponível na etapa Ordem do Dia.')}
+            onClick={abrirNovo}
+          >
             <i className="bi bi-plus-lg me-1" /> Preparar votação
           </button>
         ) : null}
       </div>
+
+      {podePreparar && !podePrepararNestaSessao && motivoPreparacao ? (
+        <div className="alert alert-info py-2 small mb-3">
+          <i className="bi bi-info-circle me-1" />{motivoPreparacao}
+        </div>
+      ) : null}
 
       {carregando ? <div className="texto-suave small">Carregando votações...</div> : null}
       {!carregando && !votacoes.length ? (
@@ -479,7 +512,9 @@ export default function GestaoVotacoes({ sessaoId, atualizacao = 0, aoMudar, emb
                       </button>
                     ) : null}
                     {podeAbrir && v.status === 'preparada' ? (
-                      <button type="button" className="btn btn-sm btn-sigep" disabled={ocupado} onClick={() => abrirVotacao(v)}>
+                      <button type="button" className="btn btn-sm btn-sigep" disabled={ocupado || !podeAbrirNaEtapa}
+                        title={podeAbrirNaEtapa ? 'Abrir votação' : 'A votação só pode ser aberta na etapa Ordem do Dia.'}
+                        onClick={() => abrirVotacao(v)}>
                         <i className="bi bi-play-fill me-1" /> Abrir votação
                       </button>
                     ) : null}
@@ -574,8 +609,8 @@ export default function GestaoVotacoes({ sessaoId, atualizacao = 0, aoMudar, emb
               <div className="col-12">
                 <div className="fw-semibold small mb-1">Matérias <span className="text-danger">*</span></div>
                 <div className="border rounded-3" style={{ maxHeight: 230, overflowY: 'auto' }}>
-                  {materias.length === 0 ? <div className="p-3 small texto-suave">Nenhuma matéria cadastrada.</div> : null}
-                  {materias.map((m) => {
+                  {materiasDisponiveis.length === 0 ? <div className="p-3 small texto-suave">Nenhuma matéria disponível para votação (aprovadas, rejeitadas, arquivadas e retiradas não são exibidas).</div> : null}
+                  {materiasDisponiveis.map((m) => {
                     const marcada = form.materiasSel.some((x) => x.materiaId === m.id);
                     return (
                       <label key={m.id} className="d-flex gap-2 align-items-start p-2 border-bottom small" style={{ cursor: 'pointer', background: marcada ? '#eef4fb' : '#fff' }}>
@@ -742,7 +777,9 @@ export default function GestaoVotacoes({ sessaoId, atualizacao = 0, aoMudar, emb
 
             <div className="d-flex gap-2 flex-wrap justify-content-end mt-3">
               {podeAbrir && detalhe.status === 'preparada' ? (
-                <button type="button" className="btn btn-sigep" disabled={ocupado} onClick={() => abrirVotacao(detalhe)}><i className="bi bi-play-fill me-1" /> Abrir votação</button>
+                <button type="button" className="btn btn-sigep" disabled={ocupado || !podeAbrirNaEtapa}
+                  title={podeAbrirNaEtapa ? 'Abrir votação' : 'A votação só pode ser aberta na etapa Ordem do Dia.'}
+                  onClick={() => abrirVotacao(detalhe)}><i className="bi bi-play-fill me-1" /> Abrir votação</button>
               ) : null}
               {podeEncerrar && detalhe.status === 'aberta' ? (
                 <button type="button" className="btn btn-dourado" onClick={() => { setEncerrarForm({ resultadoManual: '', motivo: '' }); setModalEncerrar(detalhe); }}><i className="bi bi-stop-fill me-1" /> Encerrar votação</button>

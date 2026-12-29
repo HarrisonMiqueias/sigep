@@ -19,13 +19,31 @@ describe('Cenários de votação: modalidades, maiorias, impedimentos, empate e 
     app = criarAppTeste();
     admin = await loginStaff(app);
     estrutura = await criarEstrutura(app, admin.token, 9);
-    cenario = await prepararSessao(app, admin.token, estrutura, { iniciar: true, presenca: true });
+    cenario = await prepararSessao(app, admin.token, estrutura, { nMaterias: 11, iniciar: true, presenca: true });
     sid = cenario.sessao.id;
+
+    // Votação âncora preparada na Ordem do Dia: enquanto houver uma votação preparada
+    // pendente, a sessão permanece na Ordem do Dia entre os cenários desta suíte.
+    await prepararVotacao(app, admin.token, sid, {
+      materias: [{ materiaId: cenario.materias[10].id }],
+      modalidade: 'nominal',
+      titulo: 'Votação reserva da suíte de cenários',
+      regras: { tipoMaioria: 'simples', baseCalculo: 'presentes' },
+    });
   });
 
   const votacao = (id) => supertest(app).get(`/api/votacoes/${id}`).set(auth(admin.token));
   const painel = () => supertest(app).get(`/api/publico/sessoes/${sid}/painel`);
   const materiaId = (i) => cenario.materias[i].id;
+  const encerrar = async (id, corpo = {}) => {
+    const r = await supertest(app).post(`/api/votacoes/${id}/encerrar`).set(auth(admin.token)).send(corpo);
+    if (r.status === 200) return r;
+    if (r.status === 409 && r.body?.erro?.codigo === 'VOTACAO_NAO_ABERTA') {
+      const detalhe = await votacao(id);
+      if (detalhe.status === 200 && detalhe.body.status === 'encerrada') return detalhe;
+    }
+    throw new Error(`encerrar votação: ${r.status} ${JSON.stringify(r.body)}`);
+  };
 
   it('nominal pública: impedimento, abstenção, duplicidade, painel público e apuração por maioria simples', async () => {
     const prep = await prepararVotacao(app, admin.token, sid, {
@@ -103,12 +121,35 @@ describe('Cenários de votação: modalidades, maiorias, impedimentos, empate e 
     expect(votoInvalido.status).toBe(400);
     expect(votoInvalido.body.erro.codigo).toBe('VOTO_INVALIDO');
 
-    // 5 SIM, 2 NÃO, 1 ABSTENÇÃO (t8 impedido)
-    const votos = await votar(app, estrutura, id, {
-      0: 'sim', 1: 'sim', 2: 'sim', 3: 'sim', 4: 'sim', 5: 'nao', 6: 'nao', 7: 'abstencao',
+    // 5 SIM, 2 NÃO (t8 impedido; t7 ainda não votou) — votação permanece aberta
+    const votosParciais = await votar(app, estrutura, id, {
+      0: 'sim', 1: 'sim', 2: 'sim', 3: 'sim', 4: 'sim', 5: 'nao', 6: 'nao',
     });
-    expect(votos).toHaveLength(8);
-    expect(votos.every((v) => v.status === 201 && v.body.jaRegistrado === false && v.body.ok === true)).toBe(true);
+    expect(votosParciais).toHaveLength(7);
+    expect(votosParciais.every((v) => v.status === 201 && v.body.jaRegistrado === false && v.body.ok === true)).toBe(true);
+
+    // Detalhe da votação durante a abertura: votos nominais públicos e contagem parcial
+    const durante = await votacao(id);
+    expect(durante.status).toBe(200);
+    expect(durante.body.status).toBe('aberta');
+    expect(durante.body.contagem).toEqual({ sim: 5, nao: 2, abstencao: 0, totalVotos: 7 });
+    expect(durante.body.votos).toHaveLength(7);
+    expect(durante.body.votos.find((v) => v.vereador_id === estrutura.tablets[0].vereadorId)).toMatchObject({ voto: 'sim', partido_sigla: 'PTX' });
+
+    // Painel público durante a votação aberta
+    const painelAberto = await painel();
+    expect(painelAberto.status).toBe(200);
+    expect(painelAberto.body.tela).toBe('votacao');
+    expect(painelAberto.body.telaMotivo.votacaoAberta).toBe(true);
+    expect(painelAberto.body.votacao).toMatchObject({ id, status: 'aberta', modalidade: 'nominal', secreta: false });
+    expect(painelAberto.body.votacao.contagem).toEqual({ sim: 5, nao: 2, abstencao: 0, totalVotos: 7 });
+    expect(painelAberto.body.votacao.votos).toHaveLength(7);
+    expect(painelAberto.body.votacao.votos[0]).toHaveProperty('nomeParlamentar');
+
+    // Último voto apto (t7): 5 SIM, 2 NÃO, 1 ABSTENÇÃO — encerra automaticamente
+    const ultimoVoto = await supertest(app).post(`/api/votacoes/${id}/votos`).set(auth(estrutura.tablets[7].token)).send({ voto: 'abstencao' });
+    expect(ultimoVoto.status).toBe(201);
+    expect(ultimoVoto.body.votacaoEncerrada).toBe(true);
 
     // Voto repetido: igual é idempotente; diferente é conflito
     const repetidoIgual = await supertest(app).post(`/api/votacoes/${id}/votos`).set(auth(estrutura.tablets[0].token)).send({ voto: 'sim' });
@@ -120,25 +161,11 @@ describe('Cenários de votação: modalidades, maiorias, impedimentos, empate e 
     const totalVotosDb = await q1('SELECT count(*)::int AS total FROM votacao_votos WHERE votacao_id = $1', [id]);
     expect(totalVotosDb.total).toBe(8);
 
-    // Detalhe da votação durante a abertura: votos nominais públicos e contagem parcial
-    const durante = await votacao(id);
-    expect(durante.status).toBe(200);
-    expect(durante.body.contagem).toEqual({ sim: 5, nao: 2, abstencao: 1, totalVotos: 8 });
-    expect(durante.body.votos).toHaveLength(8);
-    expect(durante.body.votos.find((v) => v.vereador_id === estrutura.tablets[0].vereadorId)).toMatchObject({ voto: 'sim', partido_sigla: 'PTX' });
-
-    // Painel público durante a votação aberta
-    const painelAberto = await painel();
-    expect(painelAberto.status).toBe(200);
-    expect(painelAberto.body.tela).toBe('votacao');
-    expect(painelAberto.body.telaMotivo.votacaoAberta).toBe(true);
-    expect(painelAberto.body.votacao).toMatchObject({ id, status: 'aberta', modalidade: 'nominal', secreta: false });
-    expect(painelAberto.body.votacao.contagem).toEqual({ sim: 5, nao: 2, abstencao: 1, totalVotos: 8 });
-    expect(painelAberto.body.votacao.votos).toHaveLength(8);
-    expect(painelAberto.body.votacao.votos[0]).toHaveProperty('nomeParlamentar');
-
-    // Encerramento e apuração
-    const encerrada = await supertest(app).post(`/api/votacoes/${id}/encerrar`).set(auth(admin.token)).send({ motivo: 'Votação concluída.' });
+    // Encerramento manual após o fechamento automático é recusado; a apuração já foi consolidada
+    const encerrarManual = await supertest(app).post(`/api/votacoes/${id}/encerrar`).set(auth(admin.token)).send({ motivo: 'Votação concluída.' });
+    expect(encerrarManual.status).toBe(409);
+    expect(encerrarManual.body.erro.codigo).toBe('VOTACAO_NAO_ABERTA');
+    const encerrada = await votacao(id);
     expect(encerrada.status).toBe(200);
     expect(encerrada.body.status).toBe('encerrada');
     expect(encerrada.body.resultado).toMatchObject({
@@ -171,8 +198,8 @@ describe('Cenários de votação: modalidades, maiorias, impedimentos, empate e 
     expect(painelResultado.body.votacao.resultado.hash).toBe(resultadoDb.hash);
     expect(painelResultado.body.votacao.votos).toHaveLength(8);
 
-    // Voto após o encerramento é recusado
-    const aposEncerrar = await supertest(app).post(`/api/votacoes/${id}/votos`).set(auth(estrutura.tablets[0].token)).send({ voto: 'sim' });
+    // Voto de parlamentar que não votou após o encerramento é recusado
+    const aposEncerrar = await supertest(app).post(`/api/votacoes/${id}/votos`).set(auth(estrutura.tablets[8].token)).send({ voto: 'sim' });
     expect(aposEncerrar.status).toBe(409);
     expect(aposEncerrar.body.erro.codigo).toBe('VOTACAO_NAO_ABERTA');
   });
@@ -187,11 +214,41 @@ describe('Cenários de votação: modalidades, maiorias, impedimentos, empate e 
     expect(abertura.body.status).toBe('aberta');
     expect(abertura.body.totais).toMatchObject({ totalAptos: 9, impedidos: 0, totalMembros: 9 });
 
-    // 6 SIM, 2 NÃO, 1 ABSTENÇÃO
-    const votos = await votar(app, estrutura, votacaoSecretaId, {
-      0: 'sim', 1: 'sim', 2: 'sim', 3: 'sim', 4: 'sim', 5: 'sim', 6: 'nao', 7: 'nao', 8: 'abstencao',
+    // 6 SIM, 2 NÃO (t8 ainda não votou) — a votação permanece aberta
+    const votosParciais = await votar(app, estrutura, votacaoSecretaId, {
+      0: 'sim', 1: 'sim', 2: 'sim', 3: 'sim', 4: 'sim', 5: 'sim', 6: 'nao', 7: 'nao',
     });
-    expect(votos.every((v) => v.status === 201 && v.body.jaRegistrado === false)).toBe(true);
+    expect(votosParciais.every((v) => v.status === 201 && v.body.jaRegistrado === false)).toBe(true);
+
+    // Painel público: apenas total agregado durante a votação, sem votos nominais
+    const painelAberto = await painel();
+    expect(painelAberto.body.tela).toBe('votacao');
+    expect(painelAberto.body.votacao).toMatchObject({ id: votacaoSecretaId, secreta: true, status: 'aberta' });
+    expect(painelAberto.body.votacao.contagem).toEqual({ totalVotos: 8 });
+    expect(painelAberto.body.votacao.votos).toBeUndefined();
+    for (const t of estrutura.tablets) {
+      expect(JSON.stringify(painelAberto.body.votacao)).not.toContain(t.vereadorId);
+    }
+
+    // Contexto do tablet: própria participação sem revelar escolha
+    const ctx = await supertest(app).get('/api/tablet/contexto').set(auth(estrutura.tablets[0].token));
+    expect(ctx.status).toBe(200);
+    expect(ctx.body.votacaoAberta).toMatchObject({ id: votacaoSecretaId, secreta: true, modalidade: 'nominal' });
+    expect(ctx.body.votacaoAberta.minhaParticipacao).toMatchObject({ situacao: 'apto', jaVotou: true, voto: null });
+    expect(ctx.body.votacaoAberta.contagem).toBeNull();
+
+    // Segundo voto secreto é recusado, sem revelar nem permitir troca
+    const repetido = await supertest(app).post(`/api/votacoes/${votacaoSecretaId}/votos`).set(auth(estrutura.tablets[0].token)).send({ voto: 'nao' });
+    expect(repetido.status).toBe(409);
+    expect(repetido.body.erro.codigo).toBe('VOTO_JA_REGISTRADO');
+    expect(repetido.body.erro.detalhes).toEqual({ votoSecreto: true });
+    const ainda8 = await q1('SELECT count(*)::int AS total FROM votos_sigilosos WHERE votacao_id = $1', [votacaoSecretaId]);
+    expect(ainda8.total).toBe(8);
+
+    // Último voto (t8: abstencao) fecha automaticamente a votação (6 SIM, 2 NÃO, 1 ABSTENÇÃO)
+    const ultimoVoto = await supertest(app).post(`/api/votacoes/${votacaoSecretaId}/votos`).set(auth(estrutura.tablets[8].token)).send({ voto: 'abstencao' });
+    expect(ultimoVoto.status).toBe(201);
+    expect(ultimoVoto.body.votacaoEncerrada).toBe(true);
 
     // Persistência: nenhum voto em votacao_votos; segredo sem vínculo com parlamentar
     const votosPublicos = await q1('SELECT count(*)::int AS total FROM votacao_votos WHERE votacao_id = $1', [votacaoSecretaId]);
@@ -212,6 +269,7 @@ describe('Cenários de votação: modalidades, maiorias, impedimentos, empate e 
     // Detalhe administrativo não expõe votos individuais
     const detalhe = await votacao(votacaoSecretaId);
     expect(detalhe.status).toBe(200);
+    expect(detalhe.body.status).toBe('encerrada');
     expect(detalhe.body.secreta).toBe(true);
     expect(detalhe.body.votos).toBeNull();
     expect(detalhe.body.contagem).toEqual({ sim: 6, nao: 2, abstencao: 1, totalVotos: 9 });
@@ -219,31 +277,6 @@ describe('Cenários de votação: modalidades, maiorias, impedimentos, empate e 
     expect(eventosVoto).toHaveLength(9);
     expect(eventosVoto.every((e) => e.usuario_id === null && Object.keys(e.dados).length === 0)).toBe(true);
     expect(JSON.stringify(eventosVoto)).not.toMatch(/sim|nao|abstencao|vereador/i);
-
-    // Painel público: apenas total agregado durante a votação, sem votos nominais
-    const painelAberto = await painel();
-    expect(painelAberto.body.tela).toBe('votacao');
-    expect(painelAberto.body.votacao).toMatchObject({ id: votacaoSecretaId, secreta: true, status: 'aberta' });
-    expect(painelAberto.body.votacao.contagem).toEqual({ totalVotos: 9 });
-    expect(painelAberto.body.votacao.votos).toBeUndefined();
-    for (const t of estrutura.tablets) {
-      expect(JSON.stringify(painelAberto.body.votacao)).not.toContain(t.vereadorId);
-    }
-
-    // Contexto do tablet: própria participação sem revelar escolha
-    const ctx = await supertest(app).get('/api/tablet/contexto').set(auth(estrutura.tablets[0].token));
-    expect(ctx.status).toBe(200);
-    expect(ctx.body.votacaoAberta).toMatchObject({ id: votacaoSecretaId, secreta: true, modalidade: 'nominal' });
-    expect(ctx.body.votacaoAberta.minhaParticipacao).toMatchObject({ situacao: 'apto', jaVotou: true, voto: null });
-    expect(ctx.body.votacaoAberta.contagem).toBeNull();
-
-    // Segundo voto secreto é recusado, sem revelar nem permitir troca
-    const repetido = await supertest(app).post(`/api/votacoes/${votacaoSecretaId}/votos`).set(auth(estrutura.tablets[0].token)).send({ voto: 'nao' });
-    expect(repetido.status).toBe(409);
-    expect(repetido.body.erro.codigo).toBe('VOTO_JA_REGISTRADO');
-    expect(repetido.body.erro.detalhes).toEqual({ votoSecreto: true });
-    const ainda9 = await q1('SELECT count(*)::int AS total FROM votos_sigilosos WHERE votacao_id = $1', [votacaoSecretaId]);
-    expect(ainda9.total).toBe(9);
 
     // Auditoria registra autoria do ato de votar, mas nunca a escolha
     const auditorias = await q(
@@ -261,8 +294,8 @@ describe('Cenários de votação: modalidades, maiorias, impedimentos, empate e 
     for (const t of estrutura.tablets) expect(textoAuditoria).not.toContain(t.vereadorId);
     expect(textoAuditoria).not.toMatch(/abstencao|"voto"/);
 
-    // Encerramento: maioria absoluta dos membros (9 → mínimo 5)
-    const encerrada = await supertest(app).post(`/api/votacoes/${votacaoSecretaId}/encerrar`).set(auth(admin.token)).send({});
+    // Encerramento automático: maioria absoluta dos membros (9 → mínimo 5)
+    const encerrada = await votacao(votacaoSecretaId);
     expect(encerrada.status).toBe(200);
     expect(encerrada.body.resultado).toMatchObject({
       resultado: 'aprovada', sim: 6, nao: 2, abstencao: 1, total_votos: 9, total_aptos: 9, total_membros: 9,
@@ -315,7 +348,7 @@ describe('Cenários de votação: modalidades, maiorias, impedimentos, empate e 
     await votar(app, estrutura, prep.id, {
       0: 'sim', 1: 'sim', 2: 'sim', 3: 'sim', 4: 'sim', 5: 'nao', 6: 'nao', 7: 'nao', 8: 'nao',
     });
-    const encerrada = await supertest(app).post(`/api/votacoes/${prep.id}/encerrar`).set(auth(admin.token)).send({});
+    const encerrada = await encerrar(prep.id);
     expect(encerrada.status).toBe(200);
     expect(encerrada.body.resultado).toMatchObject({
       resultado: 'rejeitada', sim: 5, nao: 4, abstencao: 0, total_votos: 9, base_valor: 9, minimo_votos: 6,
@@ -341,7 +374,7 @@ describe('Cenários de votação: modalidades, maiorias, impedimentos, empate e 
     await votar(app, estrutura, id, {
       0: 'sim', 1: 'sim', 2: 'sim', 3: 'sim', 4: 'nao', 5: 'nao', 6: 'nao', 7: 'nao', 8: 'abstencao',
     });
-    const encerrada = await supertest(app).post(`/api/votacoes/${id}/encerrar`).set(auth(admin.token)).send({});
+    const encerrada = await encerrar(id);
     expect(encerrada.status).toBe(200);
     expect(encerrada.body.status).toBe('encerrada');
     expect(encerrada.body.resultado).toMatchObject({
@@ -451,7 +484,7 @@ describe('Cenários de votação: modalidades, maiorias, impedimentos, empate e 
     await votar(app, estrutura, bloco.id, {
       0: 'sim', 1: 'sim', 2: 'sim', 3: 'sim', 4: 'sim', 5: 'sim', 6: 'sim', 7: 'sim', 8: 'sim',
     });
-    const encerradaBloco = await supertest(app).post(`/api/votacoes/${bloco.id}/encerrar`).set(auth(admin.token)).send({});
+    const encerradaBloco = await encerrar(bloco.id);
     expect(encerradaBloco.status).toBe(200);
     expect(encerradaBloco.body.resultado).toMatchObject({ resultado: 'aprovada', sim: 9, nao: 0, abstencao: 0, total_votos: 9 });
     expect(encerradaBloco.body.materias).toHaveLength(2);
@@ -469,7 +502,7 @@ describe('Cenários de votação: modalidades, maiorias, impedimentos, empate e 
     await votar(app, estrutura, primeiro.id, {
       0: 'sim', 1: 'sim', 2: 'sim', 3: 'sim', 4: 'sim', 5: 'sim', 6: 'nao', 7: 'nao', 8: 'nao',
     });
-    const fimPrimeiro = await supertest(app).post(`/api/votacoes/${primeiro.id}/encerrar`).set(auth(admin.token)).send({});
+    const fimPrimeiro = await encerrar(primeiro.id);
     expect(fimPrimeiro.status).toBe(200);
     expect(fimPrimeiro.body.turno).toBe(1);
     expect(fimPrimeiro.body.resultado).toMatchObject({ resultado: 'aprovada', sim: 6, nao: 3 });
@@ -500,7 +533,7 @@ describe('Cenários de votação: modalidades, maiorias, impedimentos, empate e 
     await votar(app, estrutura, segundo.id, {
       0: 'sim', 1: 'sim', 2: 'sim', 3: 'sim', 4: 'sim', 5: 'nao', 6: 'nao', 7: 'abstencao', 8: 'abstencao',
     });
-    const fimSegundo = await supertest(app).post(`/api/votacoes/${segundo.id}/encerrar`).set(auth(admin.token)).send({});
+    const fimSegundo = await encerrar(segundo.id);
     expect(fimSegundo.status).toBe(200);
     expect(fimSegundo.body.turno).toBe(2);
     expect(fimSegundo.body.resultado).toMatchObject({
