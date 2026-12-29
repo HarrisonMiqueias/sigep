@@ -84,19 +84,20 @@ export default function Login() {
             <div className="login-marca-sub" style={{ fontSize: '.92rem', marginTop: 0, letterSpacing: '.06em', textTransform: 'uppercase', color: '#eaf3ff', fontWeight: 600, lineHeight: 1.3, whiteSpace: 'nowrap' }}>Gestão Eletrônica do Plenário</div>
           </div>
 
-          <h1 className="login-titulo">Gestão eletrônica<br />do plenário.</h1>
+          <h1 className="login-titulo">O plenário da sua Câmara,<br />mais ágil e transparente.</h1>
           <p className="login-descricao">
-            Organize as sessões da Câmara com mais agilidade, transparência e controle, do início ao encerramento.
+            O W2E transforma a rotina legislativa em uma experiência moderna: mais organização nas sessões,
+            mais segurança nas decisões e mais transparência para a população.
           </p>
 
           <div className="login-recursos">
             {[
-              { icone: 'bi-calendar2-check', texto: 'Gestão completa de sessões, pauta e ordem do dia' },
-              { icone: 'bi-person-check', texto: 'Registro de presença e acompanhamento de quórum em tempo real' },
-              { icone: 'bi-check2-square', texto: 'Votações nominais, simbólicas, secretas e em bloco com apuração automática' },
-              { icone: 'bi-mic', texto: 'Controle de discursos e apartes com cronômetro oficial' },
-              { icone: 'bi-tv', texto: 'Telão do plenário e portal público para acompanhamento pela população' },
-              { icone: 'bi-file-earmark-bar-graph', texto: 'Relatórios, ata e trilha de auditoria para mais transparência' },
+              { icone: 'bi-calendar2-check', texto: 'Sessões organizadas do início ao fim, com pauta e ordem do dia sempre sob controle' },
+              { icone: 'bi-person-check', texto: 'Presença e quórum em tempo real para decisões com mais segurança' },
+              { icone: 'bi-check2-square', texto: 'Votações rápidas e confiáveis: nominal, simbólica, secreta ou em bloco' },
+              { icone: 'bi-mic', texto: 'Discursos e apartes com cronômetro oficial, sem improvisos' },
+              { icone: 'bi-tv', texto: 'Telão do plenário e portal público para aproximar a Câmara do cidadão' },
+              { icone: 'bi-file-earmark-bar-graph', texto: 'Atas, relatórios e registros completos para uma gestão transparente' },
             ].map((item) => (
               <div key={item.icone} className="login-recurso">
                 <i className={`bi ${item.icone}`} />
@@ -112,7 +113,7 @@ export default function Login() {
             <span>{statusSaude}</span>
           </div>
           <div className="login-aviso">
-            Acesso restrito. Todos os acessos são registrados em auditoria.
+            Ambiente exclusivo para usuários autorizados. Cada acesso é registrado para garantir segurança e transparência.
           </div>
         </div>
       </aside>
