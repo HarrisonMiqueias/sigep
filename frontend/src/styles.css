@@ -298,9 +298,12 @@ a { color: var(--sigep-info); }
   transition: transform 0.2s ease;
 }
 .admin-marca {
-  display: flex; align-items: center; gap: 10px; padding: 10px 16px 8px;
+  display: flex; align-items: center; gap: 10px; padding: 0 16px;
+  height: var(--topbar-altura);
+  min-height: var(--topbar-altura);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   color: #fff;
+  box-sizing: border-box;
 }
 .admin-marca .escudo {
   width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center; flex: 0 0 36px;
