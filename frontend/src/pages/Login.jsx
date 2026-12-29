@@ -70,10 +70,10 @@ export default function Login() {
   };
 
   const statusSaude = saude.carregando
-    ? 'Verificando servidor...'
+    ? 'Verificando disponibilidade...'
     : saude.ok
-      ? 'Servidor e banco de dados operacionais'
-      : 'Servidor indisponível no momento';
+      ? 'Sistema disponível'
+      : 'Sistema indisponível no momento';
 
   return (
     <div className="login-fundo">
@@ -86,16 +86,17 @@ export default function Login() {
 
           <h1 className="login-titulo">Gestão eletrônica<br />do plenário.</h1>
           <p className="login-descricao">
-            Votação nominal, simbólica, secreta e em bloco com apuração auditável, discursos com cronômetro
-            oficial, presença dos parlamentares e telão integrado — tudo sobre PostgreSQL.
+            Organize as sessões da Câmara com mais agilidade, transparência e controle, do início ao encerramento.
           </p>
 
           <div className="login-recursos">
             {[
-              { icone: 'bi-shield-lock', texto: 'Sessões com JWT (15 min), refresh rotativo e CSRF' },
-              { icone: 'bi-clock-history', texto: 'Trilha de auditoria encadeada por hash SHA-256' },
-              { icone: 'bi-wifi', texto: 'Tempo real via Socket.IO com reconexão automática' },
-              { icone: 'bi-database-check', texto: 'Backups e recuperação com dados reais' },
+              { icone: 'bi-calendar2-check', texto: 'Gestão completa de sessões, pauta e ordem do dia' },
+              { icone: 'bi-person-check', texto: 'Registro de presença e acompanhamento de quórum em tempo real' },
+              { icone: 'bi-check2-square', texto: 'Votações nominais, simbólicas, secretas e em bloco com apuração automática' },
+              { icone: 'bi-mic', texto: 'Controle de discursos e apartes com cronômetro oficial' },
+              { icone: 'bi-tv', texto: 'Telão do plenário e portal público para acompanhamento pela população' },
+              { icone: 'bi-file-earmark-bar-graph', texto: 'Relatórios, ata e trilha de auditoria para mais transparência' },
             ].map((item) => (
               <div key={item.icone} className="login-recurso">
                 <i className={`bi ${item.icone}`} />
@@ -190,7 +191,7 @@ export default function Login() {
           <div className="login-rodape">
             W2E — Gestão Eletrônica do Plenário
             <br />
-            Ambiente seguro · Conexão protegida por HTTPS em produção
+            Acesso seguro e restrito aos usuários autorizados
           </div>
         </div>
       </main>
