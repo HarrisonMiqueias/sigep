@@ -41,7 +41,7 @@ function RotaAdmin() {
 }
 
 function RotaTelao() {
-  const { autenticado, carregando, usuario } = useAuth();
+  const { autenticado, carregando, usuario, temPermissao } = useAuth();
   const location = useLocation();
   if (carregando) return <Carregando texto="Verificando permissões..." />;
   if (!autenticado) {
@@ -49,7 +49,10 @@ function RotaTelao() {
     return <Navigate to={`/login?destino=${encodeURIComponent(destino)}`} replace />;
   }
   const nomeRole = String(usuario?.role?.nome || '').toLowerCase();
-  const permitido = Boolean(usuario?.role?.superadmin) || nomeRole.includes('operador') || nomeRole.includes('administrador');
+  const permitido = Boolean(usuario?.role?.superadmin)
+    || nomeRole.includes('operador')
+    || nomeRole.includes('administrador')
+    || temPermissao('painel.ver', 'sessoes.operar');
   if (!permitido) return <Navigate to="/admin" replace />;
   return <Telao />;
 }
