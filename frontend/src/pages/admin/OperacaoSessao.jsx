@@ -442,7 +442,10 @@ export default function OperacaoSessao() {
                   key={item.id}
                   type="button"
                   className={`btn btn-sm ${ativaAba ? 'btn-sigep' : 'btn-outline-secondary'}`}
-                  onClick={() => setAba(item.id)}
+                  onClick={() => {
+                    setAba(item.id);
+                    if (item.id === 'presenca' && tela !== 'quorum') alterarTela('quorum');
+                  }}
                 >
                   <i className={`bi ${item.icone} me-1`} />
                   {item.rotulo}

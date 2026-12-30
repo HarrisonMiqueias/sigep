@@ -643,18 +643,21 @@ function TelaQuorum({ painel }) {
         </span>
       </div>
       <div className="telao-parlamentares">
-        {[...parlamentares].sort((a, b) => String(a.nomeParlamentar || '').localeCompare(String(b.nomeParlamentar || ''), 'pt-BR')).map((p) => (
-          <div key={p.vereadorId} className={`telao-parlamentar ${p.status}`}>
-            <span className="avatar" style={{ width: 42, height: 42, flexBasis: 42, background: 'transparent' }}>
-              {iniciais(p.nomeParlamentar)}
-              {p.fotoUrl && painel.configuracao?.mostrar_fotos !== false ? <img src={p.fotoUrl} alt="" loading="lazy" onError={(e) => { e.currentTarget.remove(); }} /> : null}
-            </span>
-            <div style={{ minWidth: 0 }}>
-              <strong className="text-truncate">{p.nomeParlamentar}</strong>
-              <small>{p.partidoSigla || 'Sem partido'} · {STATUS_PARLAMENTAR[p.status] || p.status}</small>
+        {[...parlamentares].sort((a, b) => String(a.nomeParlamentar || '').localeCompare(String(b.nomeParlamentar || ''), 'pt-BR')).map((p) => {
+          const temFoto = Boolean(p.fotoUrl && painel.configuracao?.mostrar_fotos !== false);
+          return (
+            <div key={p.vereadorId} className={`telao-parlamentar ${p.status}`}>
+              <span className="avatar" style={{ width: 42, height: 42, flexBasis: 42, background: temFoto ? 'transparent' : undefined, overflow: 'hidden' }}>
+                {!temFoto ? iniciais(p.nomeParlamentar) : null}
+                {temFoto ? <img src={p.fotoUrl} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement.textContent = iniciais(p.nomeParlamentar); }} /> : null}
+              </span>
+              <div style={{ minWidth: 0 }}>
+                <strong className="text-truncate">{p.nomeParlamentar}</strong>
+                <small>{p.partidoSigla || 'Sem partido'} · {STATUS_PARLAMENTAR[p.status] || p.status}</small>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
