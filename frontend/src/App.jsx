@@ -49,7 +49,7 @@ function RotaTelao() {
     return <Navigate to={`/login?destino=${encodeURIComponent(destino)}`} replace />;
   }
   const nomeRole = String(usuario?.role?.nome || '').toLowerCase();
-  const permitido = Boolean(usuario?.role?.superadmin) || nomeRole.includes('operador');
+  const permitido = Boolean(usuario?.role?.superadmin) || nomeRole.includes('operador') || nomeRole.includes('administrador');
   if (!permitido) return <Navigate to="/admin" replace />;
   return <Telao />;
 }
