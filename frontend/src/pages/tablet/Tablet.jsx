@@ -248,10 +248,13 @@ function TabletAtivo({ usuario, sair }) {
                 <img src="/logo.png" alt="W2E" style={{ width: 150, height: 'auto', objectFit: 'contain', display: 'block' }} />
                 <span className="d-block" style={{fontSize:'.56em', fontWeight:700, opacity:.95, letterSpacing: '.04em', textTransform: 'uppercase', whiteSpace: 'nowrap'}}>Gestão Eletrônica do Plenário</span>
               </div>
-              <div className="small tablet-topo-usuario">{usuario?.nome}{usuario?.vereador?.partido_sigla ? ` · ${usuario.vereador.partido_sigla}` : ''}</div>
             </div>
           </div>
           <div className="d-flex align-items-center gap-2 flex-shrink-0">
+            <div className="text-end me-1">
+              <div className="fw-semibold" style={{ color: '#fff', lineHeight: 1.2, fontSize: '.82rem' }}>{ctx?.vereador?.nome || usuario?.nome}</div>
+              {usuario?.vereador?.partido_sigla ? <div style={{ fontSize: '.72rem', color: 'rgba(255,255,255,.78)' }}>{usuario.vereador.partido_sigla}</div> : null}
+            </div>
             <div className="position-relative">
               <button type="button" className="btn p-0 border-0 bg-transparent position-relative" onClick={() => setMostrarFotoOpcoes((v) => !v)} title="Alterar foto do perfil" aria-label="Alterar foto do perfil" style={{ lineHeight: 0 }}>
                 <AvatarComFallback nome={ctx?.vereador?.nome || usuario?.nome} fotoUrl={ctx?.vereador?.fotoUrl} grande />
