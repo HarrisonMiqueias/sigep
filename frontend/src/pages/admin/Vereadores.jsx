@@ -116,6 +116,15 @@ export default function Vereadores() {
     const arquivo = e.target.files?.[0];
     e.target.value = '';
     if (!arquivo) return;
+    const tiposPermitidos = ['image/png', 'image/jpeg', 'image/webp'];
+    if (!tiposPermitidos.includes(arquivo.type)) {
+      setErroForm('Formato não suportado. Use uma imagem PNG, JPEG ou WebP.');
+      return;
+    }
+    if (arquivo.size > 3 * 1024 * 1024) {
+      setErroForm('A imagem excede o limite de 3 MB. Reduza o tamanho e tente novamente.');
+      return;
+    }
     setErroForm('');
     setEnviandoFoto(true);
     try {
