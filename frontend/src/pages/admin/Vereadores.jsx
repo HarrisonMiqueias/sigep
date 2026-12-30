@@ -116,9 +116,11 @@ export default function Vereadores() {
     const arquivo = e.target.files?.[0];
     e.target.value = '';
     if (!arquivo) return;
-    const tiposPermitidos = ['image/png', 'image/jpeg', 'image/webp'];
-    if (!tiposPermitidos.includes(arquivo.type)) {
-      setErroForm('Formato não suportado. Use uma imagem PNG, JPEG ou WebP.');
+    const tiposPermitidos = ['image/png', 'image/jpeg', 'image/webp', 'image/jpg', 'image/pjpeg'];
+    const ext = (arquivo.name || '').toLowerCase().split('.').pop();
+    const extPermitida = ['png', 'jpg', 'jpeg', 'webp'].includes(ext);
+    if (!tiposPermitidos.includes(arquivo.type) && !extPermitida) {
+      setErroForm('Formato não suportado. Use uma imagem PNG, JPG/JPEG ou WebP.');
       return;
     }
     if (arquivo.size > 3 * 1024 * 1024) {
@@ -400,10 +402,10 @@ export default function Vereadores() {
             </div>
             <div className="col">
               <label className="form-label small fw-semibold mb-1">Foto oficial</label>
-              <input type="file" className="form-control form-control-sm" accept="image/png,image/jpeg,image/webp"
+              <input type="file" className="form-control form-control-sm" accept="image/png,image/jpeg,.jpg,.jpeg,image/webp"
                 disabled={!podeEnviarFoto || enviandoFoto} onChange={enviarFoto} />
               <div className="form-text small">
-                {enviandoFoto ? 'Enviando...' : podeEnviarFoto ? 'PNG, JPEG ou WebP até 3 MB. A imagem é validada pelo conteúdo real.' : 'Seu perfil não possui permissão para enviar arquivos.'}
+                {enviandoFoto ? 'Enviando...' : podeEnviarFoto ? 'PNG, JPG/JPEG ou WebP até 3 MB. A imagem é validada pelo conteúdo real.' : 'Seu perfil não possui permissão para enviar arquivos.'}
               </div>
             </div>
             {form.fotoUrl ? (
