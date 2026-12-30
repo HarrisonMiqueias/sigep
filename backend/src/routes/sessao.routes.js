@@ -72,6 +72,11 @@ router.get('/:id/estado', authenticate, exigirPermissao('sessoes.ver', 'sessoes.
   res.json(estado);
 }));
 
+router.get('/:id/painel', authenticate, exigirPermissao('painel.ver', 'sessoes.operar'), asyncHandler(async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json(await obterPainelPublico(idParam(req)));
+}));
+
 router.put('/:id', authenticate, exigirPermissao('sessoes.editar'), asyncHandler(async (req, res) => {
   res.json(await atualizarSessao(idParam(req), req.body, req.user, meta(req)));
 }));

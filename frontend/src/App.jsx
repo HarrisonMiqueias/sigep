@@ -40,6 +40,20 @@ function RotaAdmin() {
   return <Layout />;
 }
 
+function RotaTelao() {
+  const { autenticado, carregando, usuario } = useAuth();
+  const location = useLocation();
+  if (carregando) return <Carregando texto="Verificando permissões..." />;
+  if (!autenticado) {
+    const destino = `${location.pathname}${location.search || ''}`;
+    return <Navigate to={`/login?destino=${encodeURIComponent(destino)}`} replace />;
+  }
+  const nomeRole = String(usuario?.role?.nome || '').toLowerCase();
+  const permitido = Boolean(usuario?.role?.superadmin) || nomeRole.includes('operador');
+  if (!permitido) return <Navigate to="/admin" replace />;
+  return <Telao />;
+}
+
 export default function App() {
   useEffect(() => {
     const liberar = () => { desbloquearAudio(); };
@@ -58,8 +72,8 @@ export default function App() {
           <Route path="/" element={<Navigate to="/login" replace />} />
           <Route path="/login" element={<Login />} />
           <Route path="/tablet" element={<Tablet />} />
-          <Route path="/painel-plenario" element={<Telao />} />
-          <Route path="/painel-plenario/:sessaoId" element={<Telao />} />
+          <Route path="/painel-plenario" element={<RotaTelao />} />
+          <Route path="/painel-plenario/:sessaoId" element={<RotaTelao />} />
           <Route path="/portal" element={<Portal />} />
           <Route path="/portal/sessoes/:id" element={<PortalSessao />} />
           <Route path="/admin" element={<RotaAdmin />}>

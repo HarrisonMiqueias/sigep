@@ -142,7 +142,7 @@ function TelaoSessao({ sessaoId }) {
     if (buscaRef.current || !sessaoId) return;
     buscaRef.current = true;
     try {
-      const { data } = await api.get(`/publico/sessoes/${sessaoId}/painel`);
+      const { data } = await api.get(`/sessoes/${sessaoId}/painel`);
       setPainel(data);
       const servidor = Date.parse(data.servidorEm || '') || Date.now();
       setOffset(servidor - Date.now());
