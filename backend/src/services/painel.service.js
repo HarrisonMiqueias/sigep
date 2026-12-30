@@ -212,6 +212,21 @@ export async function montarPainelPublico(sessaoId) {
     };
   });
 
+  const resultadoPorMateria = new Map();
+  for (const v of votacoes || []) {
+    if (v.status !== 'encerrada' || !v.resultado) continue;
+    for (const m of v.materias || []) {
+      const chave = m.pautaItemId || m.pauta_item_id || m.materiaId || m.materia_id;
+      if (chave && !resultadoPorMateria.has(String(chave))) {
+        resultadoPorMateria.set(String(chave), v.resultado);
+      }
+      const materiaId = m.materiaId || m.materia_id;
+      if (materiaId && !resultadoPorMateria.has(`materia:${materiaId}`)) {
+        resultadoPorMateria.set(`materia:${materiaId}`, v.resultado);
+      }
+    }
+  }
+
   return {
     sessao: {
       id: sessao.id,
@@ -270,6 +285,9 @@ export async function montarPainelPublico(sessaoId) {
               ementa: i.ementa,
               autores: i.autores,
               materiaSituacao: i.materia_situacao,
+              resultadoVotacao: resultadoPorMateria.get(String(i.id))
+                || resultadoPorMateria.get(`materia:${i.materia_id}`)
+                || null,
             })),
           }
         : null,

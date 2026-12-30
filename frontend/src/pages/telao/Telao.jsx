@@ -593,15 +593,25 @@ function TelaPauta({ painel }) {
             <tr><th style={{ width: 52 }}>Ordem</th><th style={{ width: 150 }}>Matéria</th><th>Ementa</th><th style={{ width: 220 }}>Autores</th><th style={{ width: 130 }}>Situação</th></tr>
           </thead>
           <tbody>
-            {itens.map((i) => (
-              <tr key={i.id || i.ordem}>
-                <td className="mono">{i.ordem}º</td>
-                <td><strong>{i.tipoSigla} {i.numero}/{i.ano}</strong>{i.etapa && i.etapa !== 'ordem_do_dia' ? <div style={{ fontSize: '.75em', color: 'rgba(238,243,251,.55)' }}>{String(i.etapa).replace(/_/g, ' ')}</div> : null}</td>
-                <td>{i.ementa}</td>
-                <td style={{ fontSize: '.9em', color: 'rgba(238,243,251,.75)' }}>{i.autores || '—'}</td>
-                <td><span className={`etiqueta ${i.status === 'votada' || i.status === 'discutida' ? 'etiqueta-sucesso' : i.status === 'em_votacao' || i.status === 'em_discussao' ? 'etiqueta-alerta' : 'etiqueta-escura'}`}>{rotulo('pautaItemStatus', i.status)}</span></td>
-              </tr>
-            ))}
+            {itens.map((i) => {
+              const resultado = i.resultadoVotacao || null;
+              const cls = resultado === 'aprovada' ? 'etiqueta-sucesso'
+                : resultado === 'rejeitada' ? 'etiqueta-perigo'
+                : resultado === 'empatada' ? 'etiqueta-alerta'
+                : i.status === 'votada' || i.status === 'discutida' ? 'etiqueta-sucesso'
+                : i.status === 'em_votacao' || i.status === 'em_discussao' ? 'etiqueta-alerta'
+                : 'etiqueta-escura';
+              const texto = resultado ? rotulo('resultado', resultado) : rotulo('pautaItemStatus', i.status);
+              return (
+                <tr key={i.id || i.ordem}>
+                  <td className="mono">{i.ordem}º</td>
+                  <td><strong>{i.tipoSigla} {i.numero}/{i.ano}</strong>{i.etapa && i.etapa !== 'ordem_do_dia' ? <div style={{ fontSize: '.75em', color: 'rgba(238,243,251,.55)' }}>{String(i.etapa).replace(/_/g, ' ')}</div> : null}</td>
+                  <td>{i.ementa}</td>
+                  <td style={{ fontSize: '.9em', color: 'rgba(238,243,251,.75)' }}>{i.autores || '—'}</td>
+                  <td><span className={`etiqueta ${cls}`}>{texto}</span></td>
+                </tr>
+              );
+            })}
             {itens.length === 0 ? <tr><td colSpan={5} style={{ textAlign: 'center', padding: 28, color: 'rgba(238,243,251,.65)' }}>Nenhum item na pauta.</td></tr> : null}
           </tbody>
         </table>
@@ -706,11 +716,20 @@ function TelaSessao({ painel }) {
           </div>
           {pauta?.itens?.length ? (
             <div style={{ marginTop: 16 }}>
-              <div className="telao-titulo-tela" style={{ fontSize: 'clamp(.8rem,1.05vw,.98rem)' }}>Ordem do dia</div>
-              <ol style={{ margin: '8px 0 0', paddingLeft: 20, fontSize: 'clamp(.8rem,1.08vw,1rem)', color: 'rgba(238,243,251,.82)' }}>
-                {pauta.itens.slice(0, 6).map((i) => (
-                  <li key={i.id || i.ordem}><strong>{i.tipoSigla} {i.numero}/{i.ano}</strong> — {i.ementa}</li>
-                ))}
+              <div className="telao-titulo-tela" style={{ fontSize: 'clamp(.8rem,1.05vw,.98rem)' }}>Pauta da sessão</div>
+              <ol style={{ margin: '8px 0 0', paddingLeft: 20, fontSize: 'clamp(.78rem,1.02vw,.96rem)', color: 'rgba(238,243,251,.86)' }}>
+                {pauta.itens.map((i) => {
+                  const resultado = i.resultadoVotacao || null;
+                  const cor = resultado === 'aprovada' ? '#9be7b0' : resultado === 'rejeitada' ? '#ffb3b3' : resultado === 'empatada' ? '#ffd27a' : 'rgba(238,243,251,.7)';
+                  const rotuloResultado = resultado === 'aprovada' ? 'Aprovada' : resultado === 'rejeitada' ? 'Rejeitada' : resultado === 'empatada' ? 'Empatada' : rotulo('pautaItemStatus', i.status);
+                  return (
+                    <li key={i.id || i.ordem} style={{ marginBottom: 6 }}>
+                      <strong>{i.tipoSigla} {i.numero}/{i.ano}</strong>
+                      <span style={{ marginLeft: 8, color: cor, fontWeight: 700 }}>({rotuloResultado})</span>
+                      <div style={{ color: 'rgba(238,243,251,.68)' }}>{i.ementa}</div>
+                    </li>
+                  );
+                })}
               </ol>
             </div>
           ) : null}
