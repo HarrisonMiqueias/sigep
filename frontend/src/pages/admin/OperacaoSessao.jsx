@@ -292,15 +292,16 @@ export default function OperacaoSessao() {
   if (estado.votacoesPendentes > 0) motivosEncerramento.push('Há votações preparadas ou abertas.');
   if (estado.pendenciasDiscursos) motivosEncerramento.push('Há discursos, apartes ou inscrições pendentes.');
   const presentes = quorum?.presentes ?? 0;
-  const abaPadrao = etapaAtualPapel === 'ordem_do_dia' ? 'votacoes'
+  const abaPadrao = agendada ? 'pauta'
+    : etapaAtualPapel === 'ordem_do_dia' ? 'votacoes'
     : etapaAtualPapel === 'encerramento' ? 'discursos'
     : 'presenca';
   const abaAtiva = aba === 'auto' ? abaPadrao : aba;
   const abas = [
+    { id: 'pauta', icone: 'bi-list-ol', rotulo: 'Pauta e registros', detalhe: String((pauta?.itens || []).length) },
     { id: 'presenca', icone: 'bi-people', rotulo: 'Presença', detalhe: `${presentes}/${quorum?.totalMembros ?? 0}` },
     { id: 'votacoes', icone: 'bi-check2-square', rotulo: 'Votações', detalhe: String((estado.votacoes || []).length) },
     { id: 'discursos', icone: 'bi-mic', rotulo: 'Discursos', detalhe: etapaAtualPapel === 'encerramento' ? 'liberado' : 'aguardando' },
-    { id: 'pauta', icone: 'bi-list-ol', rotulo: 'Pauta e registros', detalhe: String((pauta?.itens || []).length) },
   ];
 
   return (
