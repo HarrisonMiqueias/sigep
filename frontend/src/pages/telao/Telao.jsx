@@ -429,12 +429,13 @@ function ParlamentaresVotacao({ painel, votosPor }) {
         {ordenar(votaram).map((p) => {
           const voto = votosPor.get(p.vereadorId);
           const cor = voto === 'sim' ? '#2fbf71' : voto === 'nao' ? '#ff6b5e' : '#e8a23a';
+          const temFoto = Boolean(p.fotoUrl && painel.configuracao?.mostrar_fotos !== false);
           return (
             <div key={p.vereadorId} className="telao-parlamentar" style={{ borderLeftColor: cor }}>
               {painel.configuracao?.mostrar_fotos !== false ? (
-                <span className="avatar" style={{ width: 38, height: 38, flexBasis: 38, background: 'transparent' }}>
-                  {iniciais(p.nomeParlamentar)}
-                  {p.fotoUrl ? <img src={p.fotoUrl} alt="" loading="lazy" onError={(e) => { e.currentTarget.remove(); }} /> : null}
+                <span className="avatar" style={{ width: 38, height: 38, flexBasis: 38, background: temFoto ? 'transparent' : undefined, overflow: 'hidden' }}>
+                  {!temFoto ? iniciais(p.nomeParlamentar) : null}
+                  {temFoto ? <img src={p.fotoUrl} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} onError={(e) => { e.currentTarget.style.display = 'none'; e.currentTarget.parentElement.textContent = iniciais(p.nomeParlamentar); }} /> : null}
                 </span>
               ) : null}
               <div style={{ minWidth: 0 }}>
