@@ -78,9 +78,11 @@ export async function salvarConfiguracoes(mapa, usuarioId, opts = {}) {
   const alteradas = [];
   for (const [chave, valor] of Object.entries(mapa || {})) {
     if (!(chave in CONFIG_PADRAO)) continue;
-    const atual = await obterConfig(chave, opts);
+    const row = (await q('SELECT valor FROM configuracoes WHERE chave = $1', [chave], opts))[0];
+    const padrao = CONFIG_PADRAO[chave];
+    const atual = row ? deepMerge(structuredClone(padrao ?? {}), row.valor) : structuredClone(padrao ?? {});
     const novo = deepMerge(atual, valor);
-    if (JSON.stringify(novo) === JSON.stringify(atual)) continue;
+    if (row && JSON.stringify(novo) === JSON.stringify(atual)) continue;
     await q(
       `INSERT INTO configuracoes (chave, valor, atualizado_em, atualizado_por)
        VALUES ($1, $2::jsonb, now(), $3)
@@ -88,7 +90,7 @@ export async function salvarConfiguracoes(mapa, usuarioId, opts = {}) {
       [chave, JSON.stringify(novo), usuarioId ?? null],
       opts,
     );
-    alteradas.push({ chave, anterior: atual, novo });
+    alteradas.push({ chave, anterior: row ? atual : null, novo });
   }
   return alteradas;
 }
