@@ -393,8 +393,13 @@ export default function Vereadores() {
           <div className="row g-2 align-items-center mb-3">
             <div className="col-auto">
               {form.fotoUrl ? (
-                <span className="avatar avatar-grande">
-                  {/^https?:\/\//i.test(form.fotoUrl) ? <img src={form.fotoUrl} alt="" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}
+                <span className="avatar avatar-grande" style={{ overflow: 'hidden' }}>
+                  <img
+                    src={form.fotoUrl}
+                    alt=""
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                    onError={(e) => { e.currentTarget.style.display = 'none'; }}
+                  />
                 </span>
               ) : (
                 <span className="avatar avatar-grande" aria-hidden="true"><i className="bi bi-person" /></span>
