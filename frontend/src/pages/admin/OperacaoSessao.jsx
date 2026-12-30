@@ -469,31 +469,6 @@ export default function OperacaoSessao() {
             </div>
           </details>
 
-      <div className="sigep-card mb-3">
-        <div className="sigep-card-body py-2">
-          <div className="d-flex flex-wrap gap-2">
-            {abas.map((item) => {
-              const ativaAba = abaAtiva === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`btn btn-sm ${ativaAba ? 'btn-sigep' : 'btn-outline-secondary'}`}
-                  onClick={() => setAba(item.id)}
-                >
-                  <i className={`bi ${item.icone} me-1`} />
-                  {item.rotulo}
-                  <span className={`badge ms-2 ${ativaAba ? 'text-bg-light' : 'text-bg-secondary'}`}>{item.detalhe}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {abaAtiva === 'presenca' ? (
-      <div className="row g-3 mb-3">
-        <div className="col-lg-5">
           {etapas.length ? (
             <div className="sigep-card mb-3">
               <div className="sigep-card-header"><h5>Etapas automáticas da sessão</h5></div>
@@ -542,9 +517,31 @@ export default function OperacaoSessao() {
             <div className="sigep-card mb-3"><div className="sigep-card-body"><Vazio icone="bi-list-check" titulo="Nenhuma etapa configurada" /></div></div>
           )}
 
+      <div className="sigep-card mb-3">
+        <div className="sigep-card-body py-2">
+          <div className="d-flex flex-wrap gap-2">
+            {abas.map((item) => {
+              const ativaAba = abaAtiva === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`btn btn-sm ${ativaAba ? 'btn-sigep' : 'btn-outline-secondary'}`}
+                  onClick={() => setAba(item.id)}
+                >
+                  <i className={`bi ${item.icone} me-1`} />
+                  {item.rotulo}
+                  <span className={`badge ms-2 ${ativaAba ? 'text-bg-light' : 'text-bg-secondary'}`}>{item.detalhe}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
+      </div>
 
-        <div className="col-lg-7">
+      {abaAtiva === 'presenca' ? (
+      <div className="row g-3 mb-3">
+        <div className="col-12">
           <div className="sigep-card h-100">
             <div className="sigep-card-header d-flex justify-content-between align-items-center gap-2 flex-wrap">
               <h5>Quórum e presença</h5>
