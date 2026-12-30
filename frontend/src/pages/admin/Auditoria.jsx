@@ -40,9 +40,12 @@ export default function Auditoria() {
   const [dados, setDados] = useState({ itens: [], total: 0, totalPaginas: 1 });
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
+  const [sucesso, setSucesso] = useState('');
   const [expandido, setExpandido] = useState(null);
   const [verificando, setVerificando] = useState(false);
   const [resultadoVerif, setResultadoVerif] = useState(null);
+  const [autorizarExcluirHistorico, setAutorizarExcluirHistorico] = useState(false);
+  const [excluindoHistorico, setExcluindoHistorico] = useState(false);
   const debounce = useRef(null);
 
   const carregar = useCallback(async () => {
@@ -59,6 +62,7 @@ export default function Auditoria() {
         total: data.total || 0,
         totalPaginas: data.totalPaginas || Math.ceil((data.total || 0) / limite) || 1,
       });
+      setAutorizarExcluirHistorico(Boolean(data.autorizarExcluirHistorico));
       setErro('');
     } catch (e) {
       setErro(mensagemErro(e, 'Não foi possível carregar a trilha de auditoria.'));
@@ -95,6 +99,26 @@ export default function Auditoria() {
     setPagina(1);
   };
 
+  const excluirHistorico = async () => {
+    const ok = window.confirm('Excluir todo o histórico de auditoria? Esta ação não pode ser desfeita.');
+    if (!ok) return;
+    const confirmacao = window.prompt('Digite EXCLUIR para confirmar a exclusão definitiva do histórico de auditoria:');
+    if (confirmacao !== 'EXCLUIR') return;
+    setExcluindoHistorico(true);
+    setErro('');
+    setSucesso('');
+    try {
+      const { data } = await api.delete('/auditoria/historico');
+      setResultadoVerif(null);
+      setSucesso(`Histórico de auditoria excluído (${data.totalExcluido || 0} registro(s)).`);
+      await carregar();
+    } catch (e) {
+      setErro(mensagemErro(e, 'Não foi possível excluir o histórico de auditoria.'));
+    } finally {
+      setExcluindoHistorico(false);
+    }
+  };
+
   return (
     <div>
       <div className="pagina-titulo">
@@ -110,7 +134,7 @@ export default function Auditoria() {
         ) : null}
       </div>
 
-      <Feedback erro={erro} aoFecharErro={() => setErro('')} />
+      <Feedback erro={erro} sucesso={sucesso} aoFecharErro={() => setErro('')} aoFecharSucesso={() => setSucesso('')} />
 
       {resultadoVerif ? (
         <div className="mb-3">
@@ -183,6 +207,12 @@ export default function Auditoria() {
             <div className="col-12 d-flex gap-2">
               <button type="button" className="btn btn-sm btn-outline-secondary" onClick={carregar}><i className="bi bi-arrow-clockwise me-1" /> Atualizar</button>
               <button type="button" className="btn btn-sm btn-outline-secondary" onClick={limpar}>Limpar filtros</button>
+              {autorizarExcluirHistorico ? (
+                <button type="button" className="btn btn-sm btn-outline-danger ms-auto" disabled={excluindoHistorico} onClick={excluirHistorico}>
+                  <i className={`bi ${excluindoHistorico ? 'bi-hourglass-split' : 'bi-trash3'} me-1`} />
+                  {excluindoHistorico ? 'Excluindo...' : 'Excluir histórico'}
+                </button>
+              ) : null}
             </div>
           </div>
         </div>

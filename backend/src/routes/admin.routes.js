@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { asyncHandler, badRequest } from '../utils/errors.js';
+import { asyncHandler, badRequest, forbidden } from '../utils/errors.js';
 import { q, q1, exec, sequelize } from '../config/database.js';
 import { authenticate, exigirPermissao } from '../middleware/auth.js';
 import { verificarAuditoria, auditar } from '../services/auditoria.service.js';
@@ -37,7 +37,7 @@ router.get('/auditoria', authenticate, exigirPermissao('auditoria.ver'), asyncHa
     where.push(`(COALESCE(a.usuario_nome, '') ILIKE $${params.length} OR COALESCE(a.usuario_email, '') ILIKE $${params.length} OR a.acao ILIKE $${params.length} OR COALESCE(a.descricao, '') ILIKE $${params.length})`);
   }
   const w = `WHERE ${where.join(' AND ')}`;
-  const [total, itens] = await Promise.all([
+  const [total, itens, cfgAuditoria] = await Promise.all([
     q1(`SELECT count(*)::int AS total FROM auditoria a ${w}`, params),
     q(
       `SELECT a.id, a.criado_em, a.usuario_id, a.usuario_nome, a.usuario_email, a.perfil, a.acao, a.modulo, a.entidade,
@@ -46,8 +46,52 @@ router.get('/auditoria', authenticate, exigirPermissao('auditoria.ver'), asyncHa
          FROM auditoria a ${w} ORDER BY a.id DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, pag.limite, pag.offset],
     ),
+    q1("SELECT valor FROM configuracoes WHERE chave = 'auditoria'"),
   ]);
-  res.json(respostaLista(itens, total.total, pag));
+  res.json({
+    ...respostaLista(itens, total.total, pag),
+    autorizarExcluirHistorico: Boolean(cfgAuditoria?.valor?.autorizar_excluir_historico),
+  });
+}));
+
+router.delete('/auditoria/historico', authenticate, exigirPermissao('auditoria.ver'), asyncHandler(async (req, res) => {
+  const cfg = await q1("SELECT valor FROM configuracoes WHERE chave = 'auditoria'");
+  const autorizado = Boolean(cfg?.valor?.autorizar_excluir_historico);
+  if (!autorizado) {
+    throw forbidden('EXCLUSAO_HISTORICO_NAO_AUTORIZADA', 'A exclusão do histórico de auditoria não está autorizada nesta instalação.');
+  }
+  const total = await q1('SELECT count(*)::int AS total FROM auditoria');
+  await sequelize.transaction(async (t) => {
+    const opts = { transaction: t };
+    const triggers = [
+      ['auditoria', 'trg_append_only'],
+      ['auditoria', 'trg_append_only_truncate'],
+      ['auditoria', 'trg_auditoria_sem_delete'],
+      ['auditoria', 'trg_auditoria_sem_truncate'],
+    ];
+    for (const [tabela, trigger] of triggers) {
+      await exec(`ALTER TABLE ${tabela} DISABLE TRIGGER ${trigger}`, [], opts);
+    }
+    try {
+      await exec('DELETE FROM auditoria', [], opts);
+    } finally {
+      for (const [tabela, trigger] of triggers) {
+        await exec(`ALTER TABLE ${tabela} ENABLE TRIGGER ${trigger}`, [], opts);
+      }
+    }
+  });
+  await auditar({
+    usuario: req.user,
+    acao: 'auditoria.historico_excluido',
+    modulo: 'auditoria',
+    entidade: 'auditoria',
+    entidadeId: null,
+    descricao: `Histórico de auditoria excluído (${total?.total || 0} registro(s)).`,
+    dados: { totalExcluido: total?.total || 0 },
+    ip: req.ip || null,
+    userAgent: req.get('user-agent') || null,
+  }).catch(() => {});
+  res.json({ ok: true, totalExcluido: total?.total || 0 });
 }));
 
 router.get('/auditoria/verificar', authenticate, exigirPermissao('auditoria.ver'), asyncHandler(async (req, res) => {
