@@ -436,6 +436,39 @@ export default function OperacaoSessao() {
         </div>
       </div>
 
+          <details className="sigep-card mb-3" style={{ background: 'linear-gradient(160deg, #1a4f8a 0%, #24609a 55%, #1a4f8a 100%)', color: '#fff', border: 'none' }}>
+            <summary className="sigep-card-header" style={{ borderBottomColor: 'rgba(255,255,255,.15)', cursor: 'pointer', listStyle: 'none' }}>
+              <h5 style={{ color: '#fff', margin: 0 }}><i className="bi bi-tv me-2" />Telão do plenário <span className="small fw-normal" style={{ color: 'rgba(255,255,255,.75)' }}>(clique para configurar)</span></h5>
+            </summary>
+            <div className="sigep-card-body">
+              <div className="rounded-3 p-3 mb-3" style={{ background: 'rgba(255,255,255,.08)', color: '#fff', minHeight: 110, border: '1px solid rgba(255,255,255,.12)' }}>
+                <div className="small text-uppercase" style={{ color: 'rgba(255,255,255,.72)', letterSpacing: '.06em' }}>
+                  {s.tipo_nome} · {etapaAtual?.nome || 'Sessão'}
+                </div>
+                <div className="fw-bold mt-2" style={{ fontSize: '1.05rem', lineHeight: 1.35 }}>
+                  {s.titulo || 'Sessão em operação'}
+                </div>
+                <div className="mt-3">
+                  <span className="etiqueta etiqueta-neutra">{tela === 'auto' ? 'Tela automática' : rotulo('telaTelao', tela)}</span>
+                </div>
+              </div>
+              <div className="mb-3">
+                <label className="form-label small fw-semibold mb-1" style={{ color: '#fff' }}>Tela exibida no telão</label>
+                <SelectIcone
+                  valor={tela}
+                  aoMudar={alterarTela}
+                  opcoes={TELAS.map((t) => ({ valor: t, rotulo: rotulo('telaTelao', t) }))}
+                />
+                <div className="form-text" style={{ color: 'rgba(255,255,255,.72)' }}>“Automática” segue a regra do sistema: votação aberta &gt; resultado recente &gt; discurso &gt; pauta/etapa.</div>
+              </div>
+              <div className="d-grid gap-2">
+                <a href={`/painel-plenario/${s.id}`} target="_blank" rel="noreferrer" className="btn btn-light">
+                  <i className="bi bi-tv me-1" /> Abrir telão
+                </a>
+              </div>
+            </div>
+          </details>
+
       <div className="sigep-card mb-3">
         <div className="sigep-card-body py-2">
           <div className="d-flex flex-wrap gap-2">
@@ -509,38 +542,6 @@ export default function OperacaoSessao() {
             <div className="sigep-card mb-3"><div className="sigep-card-body"><Vazio icone="bi-list-check" titulo="Nenhuma etapa configurada" /></div></div>
           )}
 
-          <details className="sigep-card" style={{ background: 'linear-gradient(160deg, #1a4f8a 0%, #24609a 55%, #1a4f8a 100%)', color: '#fff', border: 'none' }}>
-            <summary className="sigep-card-header" style={{ borderBottomColor: 'rgba(255,255,255,.15)', cursor: 'pointer', listStyle: 'none' }}>
-              <h5 style={{ color: '#fff', margin: 0 }}><i className="bi bi-tv me-2" />Telão do plenário <span className="small fw-normal" style={{ color: 'rgba(255,255,255,.75)' }}>(clique para configurar)</span></h5>
-            </summary>
-            <div className="sigep-card-body">
-              <div className="rounded-3 p-3 mb-3" style={{ background: 'rgba(255,255,255,.08)', color: '#fff', minHeight: 110, border: '1px solid rgba(255,255,255,.12)' }}>
-                <div className="small text-uppercase" style={{ color: 'rgba(255,255,255,.72)', letterSpacing: '.06em' }}>
-                  {s.tipo_nome} · {etapaAtual?.nome || 'Sessão'}
-                </div>
-                <div className="fw-bold mt-2" style={{ fontSize: '1.05rem', lineHeight: 1.35 }}>
-                  {s.titulo || 'Sessão em operação'}
-                </div>
-                <div className="mt-3">
-                  <span className="etiqueta etiqueta-neutra">{tela === 'auto' ? 'Tela automática' : rotulo('telaTelao', tela)}</span>
-                </div>
-              </div>
-              <div className="mb-3">
-                <label className="form-label small fw-semibold mb-1" style={{ color: '#fff' }}>Tela exibida no telão</label>
-                <SelectIcone
-                  valor={tela}
-                  aoMudar={alterarTela}
-                  opcoes={TELAS.map((t) => ({ valor: t, rotulo: rotulo('telaTelao', t) }))}
-                />
-                <div className="form-text" style={{ color: 'rgba(255,255,255,.72)' }}>“Automática” segue a regra do sistema: votação aberta &gt; resultado recente &gt; discurso &gt; pauta/etapa.</div>
-              </div>
-              <div className="d-grid gap-2">
-                <a href={`/painel-plenario/${s.id}`} target="_blank" rel="noreferrer" className="btn btn-light">
-                  <i className="bi bi-tv me-1" /> Abrir telão
-                </a>
-              </div>
-            </div>
-          </details>
         </div>
 
         <div className="col-lg-7">
