@@ -134,6 +134,7 @@ a { color: var(--sigep-info); }
   font-size: 0.82rem;
   overflow: hidden;
   flex: 0 0 38px;
+  position: relative;
 }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
 .avatar-grande { width: 56px; height: 56px; flex-basis: 56px; font-size: 1.05rem; }
