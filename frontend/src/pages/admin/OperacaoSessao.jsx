@@ -69,7 +69,6 @@ export default function OperacaoSessao() {
   const podePauta = temPermissao('pauta.editar');
   const podePublicar = temPermissao('pauta.publicar');
   const podeEditar = temPermissao('sessoes.editar');
-  const podeVerTelao = temPermissao('painel.ver', 'sessoes.ver');
 
   const carregar = useCallback(async (silencioso = false) => {
     if (!sessaoId || buscaRef.current) return;
@@ -306,11 +305,6 @@ export default function OperacaoSessao() {
           <Link to="/admin/sessoes" className="btn btn-sm btn-outline-secondary">
             <i className="bi bi-arrow-left me-1" /> Sessões
           </Link>
-          {podeVerTelao ? (
-            <a href={`/painel-plenario/${s.id}`} target="_blank" rel="noreferrer" className="btn btn-sm btn-outline-sigep">
-              <i className="bi bi-tv me-1" /> Abrir telão
-            </a>
-          ) : null}
           <Link to={`/portal/sessoes/${s.id}`} target="_blank" className="btn btn-sm btn-outline-secondary">
             <i className="bi bi-globe2 me-1" /> Portal público
           </Link>
