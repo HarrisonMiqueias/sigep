@@ -45,10 +45,12 @@ export async function garantirDiretorioUploads() {
 export function validarConteudo(buffer, permitidos) {
   if (!buffer || !buffer.length) throw badRequest('ARQUIVO_VAZIO', 'O arquivo enviado está vazio.');
   const meta = detectarTipoArquivo(buffer);
-  if (!meta || !permitidos.includes(meta.ext)) {
+  const aliases = { jpg: ['jpg', 'jpeg'], jpeg: ['jpg', 'jpeg'] };
+  const permitido = meta && permitidos.some((p) => (aliases[p] || [p]).includes(meta.ext));
+  if (!permitido) {
     throw badRequest(
       'ARQUIVO_NAO_PERMITIDO',
-      `Tipo de arquivo não permitido. Formatos aceitos: ${permitidos.map((p) => p.toUpperCase()).join(', ')}.`,
+      `Tipo de arquivo não permitido. Formatos aceitos: ${[...new Set(permitidos.map((p) => (p === 'jpg' ? 'jpeg' : p)))].map((p) => p.toUpperCase()).join(', ')}.`,
     );
   }
   return meta;
