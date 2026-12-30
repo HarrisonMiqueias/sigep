@@ -62,6 +62,7 @@ export default function OperacaoSessao() {
   const [materias, setMaterias] = useState([]);
   const [itemPauta, setItemPauta] = useState({ materiaId: '', etapa: 'ordem_do_dia', observacao: '' });
   const [tela, setTela] = useState('auto');
+  const [aba, setAba] = useState('auto');
 
   const podeOperar = temPermissao('sessoes.operar');
   const podeIniciar = temPermissao('sessoes.iniciar');
@@ -291,6 +292,16 @@ export default function OperacaoSessao() {
   if (estado.votacoesPendentes > 0) motivosEncerramento.push('Há votações preparadas ou abertas.');
   if (estado.pendenciasDiscursos) motivosEncerramento.push('Há discursos, apartes ou inscrições pendentes.');
   const presentes = quorum?.presentes ?? 0;
+  const abaPadrao = etapaAtualPapel === 'ordem_do_dia' ? 'votacoes'
+    : etapaAtualPapel === 'encerramento' ? 'discursos'
+    : 'presenca';
+  const abaAtiva = aba === 'auto' ? abaPadrao : aba;
+  const abas = [
+    { id: 'presenca', icone: 'bi-people', rotulo: 'Presença', detalhe: `${presentes}/${quorum?.totalMembros ?? 0}` },
+    { id: 'votacoes', icone: 'bi-check2-square', rotulo: 'Votações', detalhe: String((estado.votacoes || []).length) },
+    { id: 'discursos', icone: 'bi-mic', rotulo: 'Discursos', detalhe: etapaAtualPapel === 'encerramento' ? 'liberado' : 'aguardando' },
+    { id: 'pauta', icone: 'bi-list-ol', rotulo: 'Pauta e registros', detalhe: String((pauta?.itens || []).length) },
+  ];
 
   return (
     <div>
@@ -424,6 +435,29 @@ export default function OperacaoSessao() {
         </div>
       </div>
 
+      <div className="sigep-card mb-3">
+        <div className="sigep-card-body py-2">
+          <div className="d-flex flex-wrap gap-2">
+            {abas.map((item) => {
+              const ativaAba = abaAtiva === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`btn btn-sm ${ativaAba ? 'btn-sigep' : 'btn-outline-secondary'}`}
+                  onClick={() => setAba(item.id)}
+                >
+                  <i className={`bi ${item.icone} me-1`} />
+                  {item.rotulo}
+                  <span className={`badge ms-2 ${ativaAba ? 'text-bg-light' : 'text-bg-secondary'}`}>{item.detalhe}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {abaAtiva === 'presenca' ? (
       <div className="row g-3 mb-3">
         <div className="col-lg-5">
           {etapas.length ? (
@@ -629,7 +663,9 @@ export default function OperacaoSessao() {
           </div>
         </div>
       </div>
+      ) : null}
 
+      {abaAtiva === 'votacoes' ? (
       <div className="row g-3 mb-3">
         <div className="col-12">
           <div className="sigep-card">
@@ -640,9 +676,11 @@ export default function OperacaoSessao() {
           </div>
         </div>
       </div>
+      ) : null}
 
-      <div className="row g-3">
-        <div className="col-xl-8">
+      {abaAtiva === 'discursos' ? (
+      <div className="row g-3 mb-3">
+        <div className="col-12">
           <div className="mb-3">
             <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
               <h5 className="mb-0 fw-bold">Discursos e apartes</h5>
@@ -650,8 +688,12 @@ export default function OperacaoSessao() {
             <GestaoDiscursos sessaoId={sessaoId} atualizacao={tick} aoMudar={() => carregar(true)} />
           </div>
         </div>
+      </div>
+      ) : null}
 
-        <div className="col-xl-4">
+      {abaAtiva === 'pauta' ? (
+      <div className="row g-3">
+        <div className="col-xl-7">
           <div className="sigep-card mb-3">
             <div className="sigep-card-header d-flex justify-content-between align-items-center gap-2">
               <h5>Pauta da sessão</h5>
@@ -763,6 +805,7 @@ export default function OperacaoSessao() {
           </details>
         </div>
       </div>
+      ) : null}
 
       {/* MODAIS */}
       <ModalBase
