@@ -52,6 +52,10 @@ function TabletAtivo({ usuario, sair }) {
   const [tempoAparte, setTempoAparte] = useState(60);
   const [votoSelecionado, setVotoSelecionado] = useState(null);
   const [modalSenha, setModalSenha] = useState(false);
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
+  const [mostrarFotoOpcoes, setMostrarFotoOpcoes] = useState(false);
+  const inputFotoRef = useRef(null);
+  const inputCameraRef = useRef(null);
   const timerDebounce = useRef(null);
   const carregandoRef = useRef(false);
 
@@ -111,6 +115,34 @@ function TabletAtivo({ usuario, sair }) {
     const t = setTimeout(() => setSucesso(''), 5000);
     return () => clearTimeout(t);
   }, [sucesso]);
+
+  const enviarFotoPerfil = async (e) => {
+    const arquivo = e.target.files?.[0];
+    e.target.value = '';
+    if (!arquivo) return;
+    const tipos = ['image/png', 'image/jpeg', 'image/webp', 'image/jpg', 'image/pjpeg'];
+    const ext = (arquivo.name || '').toLowerCase().split('.').pop();
+    if (!tipos.includes(arquivo.type) && !['png', 'jpg', 'jpeg', 'webp'].includes(ext)) {
+      setErro('Formato não suportado. Use PNG, JPG/JPEG ou WebP.');
+      return;
+    }
+    if (arquivo.size > 3 * 1024 * 1024) {
+      setErro('A imagem excede o limite de 3 MB.');
+      return;
+    }
+    setErro(''); setSucesso(''); setEnviandoFoto(true);
+    try {
+      const fd = new FormData();
+      fd.append('foto', arquivo);
+      await api.post('/tablet/foto', fd);
+      setSucesso('Foto de perfil atualizada.');
+      await carregar(true);
+    } catch (err) {
+      setErro(mensagemErro(err, 'Não foi possível enviar a foto.'));
+    } finally {
+      setEnviandoFoto(false);
+    }
+  };
 
   const agoraServidor = agora + offset;
 
@@ -220,6 +252,26 @@ function TabletAtivo({ usuario, sair }) {
             </div>
           </div>
           <div className="d-flex align-items-center gap-2 flex-shrink-0">
+            <div className="position-relative">
+              <button type="button" className="btn p-0 border-0 bg-transparent position-relative" onClick={() => setMostrarFotoOpcoes((v) => !v)} title="Alterar foto do perfil" aria-label="Alterar foto do perfil" style={{ lineHeight: 0 }}>
+                <AvatarComFallback nome={ctx?.vereador?.nome || usuario?.nome} fotoUrl={ctx?.vereador?.fotoUrl} grande />
+                <span className="position-absolute" style={{ right: -2, bottom: -2, width: 20, height: 20, borderRadius: '50%', background: '#fff', color: '#1a4f8a', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, border: '1px solid rgba(0,0,0,.1)' }}>
+                  <i className={`bi ${enviandoFoto ? 'bi-hourglass-split' : 'bi-camera-fill'}`} />
+                </span>
+              </button>
+              {mostrarFotoOpcoes ? (
+                <div className="card shadow-sm position-absolute end-0 mt-2 p-2" style={{ zIndex: 20, minWidth: 190 }}>
+                  <button type="button" className="btn btn-sm btn-outline-secondary w-100 mb-2" onClick={() => { setMostrarFotoOpcoes(false); inputCameraRef.current?.click(); }} disabled={enviandoFoto}>
+                    <i className="bi bi-camera me-1" /> Tirar foto
+                  </button>
+                  <button type="button" className="btn btn-sm btn-outline-secondary w-100" onClick={() => { setMostrarFotoOpcoes(false); inputFotoRef.current?.click(); }} disabled={enviandoFoto}>
+                    <i className="bi bi-image me-1" /> Escolher da galeria
+                  </button>
+                </div>
+              ) : null}
+              <input ref={inputCameraRef} type="file" accept="image/*" capture="user" className="d-none" onChange={enviarFotoPerfil} />
+              <input ref={inputFotoRef} type="file" accept="image/png,image/jpeg,.jpg,.jpeg,image/webp" className="d-none" onChange={enviarFotoPerfil} />
+            </div>
             <button type="button" className="btn btn-sm btn-outline-light tablet-topo-senha" onClick={() => setModalSenha(true)} title="Alterar minha senha" aria-label="Alterar minha senha">
               <i className="bi bi-key" />
             </button>

@@ -7,6 +7,7 @@ import { montarEstadoSessaoStaff } from '../services/sessao.service.js';
 import { obterVotacao, listarVotacoesSessao } from '../services/votacao.service.js';
 import { montarEstadoDiscursos, listarInscricoes, inscrever, solicitarAparte, responderAparte } from '../services/discurso.service.js';
 import { calcularQuorumSessao } from '../services/quorum.service.js';
+import { uploadFotoMiddleware, salvarFoto } from '../services/uploads.service.js';
 
 const router = Router();
 const meta = (req) => ({ ip: req.ip || null, userAgent: req.get('user-agent') || null });
@@ -22,6 +23,18 @@ const sessaoIdParam = (req) => {
 
 router.use(authenticate, exigirTablet);
 
+router.post('/foto', uploadFotoMiddleware, asyncHandler(async (req, res) => {
+  if (!req.file) throw badRequest('ARQUIVO_OBRIGATORIO', 'Selecione uma imagem para enviar (campo "foto").');
+  const foto = await salvarFoto(req.file);
+  const vereadorId = req.user.vereadorId;
+  const atual = await q1(
+    'UPDATE vereadores SET foto_url = $2, atualizado_em = now() WHERE id = $1 AND excluido_em IS NULL RETURNING id, foto_url',
+    [vereadorId, foto.url],
+  );
+  if (!atual) throw notFound('VEREADOR_NAO_ENCONTRADO', 'Vereador não encontrado.');
+  res.status(201).json({ url: foto.url });
+}));
+
 /**
  * GET /api/tablet/contexto — estado completo para o tablet parlamentar:
  * sessão ativa, presença própria, quórum, votação aberta (com a situação do próprio voto),
@@ -31,10 +44,12 @@ router.get('/contexto', asyncHandler(async (req, res) => {
   const vereadorId = req.user.vereadorId;
   const sessao = await obterSessaoAtiva();
   if (!sessao) {
+    const vereador = await q1('SELECT id, nome_parlamentar, foto_url FROM vereadores WHERE id = $1', [vereadorId]);
     return res.json({
       vereador: {
         id: vereadorId,
-        nomeParlamentar: req.user.nome,
+        nome: vereador?.nome_parlamentar || req.user.nome,
+        fotoUrl: vereador?.foto_url || null,
       },
       sessao: null,
       presenca: null,
@@ -94,10 +109,12 @@ router.get('/contexto', asyncHandler(async (req, res) => {
     };
   }
 
+  const vereador = await q1('SELECT id, nome_parlamentar, foto_url FROM vereadores WHERE id = $1', [vereadorId]);
   res.json({
     vereador: {
       id: req.user.vereadorId,
-      nome: req.user.nome,
+      nome: vereador?.nome_parlamentar || req.user.nome,
+      fotoUrl: vereador?.foto_url || null,
     },
     sessao: {
       id: sessao.id, numero: sessao.numero, ano: sessao.ano, titulo: sessao.titulo, data: sessao.data,
