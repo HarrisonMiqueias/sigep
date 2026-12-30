@@ -17,11 +17,6 @@ const ETAPAS_PAUTA = [
   { valor: 'expediente', rotulo: 'Expediente' },
 ];
 const STATUS_MATERIA_ENCERRADA = ['aprovada', 'rejeitada', 'arquivada', 'retirada'];
-const DICAS_ETAPA = {
-  abertura: 'Avança automaticamente para Ordem do Dia quando todos os parlamentares registrarem presença ou justificativa de ausência.',
-  ordem_do_dia: 'Preparação e votação liberadas. Avança automaticamente para Encerramento quando todas as votações forem concluídas.',
-  encerramento: 'Discursos e apartes habilitados. O encerramento da sessão é liberado após concluir discursos e apartes.',
-};
 
 const ACOES_PRESENCA = {
   registrar: { rotulo: 'Registrar presença', icone: 'bi-check2-circle', classe: 'btn-sigep', dica: 'Registro excepcional de presença pelo operador. Exige justificativa.' },
@@ -287,10 +282,6 @@ export default function OperacaoSessao() {
   const materiasDisponiveis = materias.filter(
     (m) => !STATUS_MATERIA_ENCERRADA.includes(m.situacao) && !materiasNaPauta.has(m.id),
   );
-  const motivosEncerramento = [];
-  if (etapaAtualPapel !== 'encerramento') motivosEncerramento.push('Conclua as votações para chegar à etapa de Encerramento.');
-  if (estado.votacoesPendentes > 0) motivosEncerramento.push('Há votações preparadas ou abertas.');
-  if (estado.pendenciasDiscursos) motivosEncerramento.push('Há discursos, apartes ou inscrições pendentes.');
   const presentes = quorum?.presentes ?? 0;
   const abaPadrao = agendada ? 'pauta'
     : etapaAtualPapel === 'ordem_do_dia' ? 'votacoes'
@@ -412,29 +403,6 @@ export default function OperacaoSessao() {
 
       <Feedback erro={erro} sucesso={sucesso} aoFecharErro={() => setErro('')} aoFecharSucesso={() => setSucesso('')} />
 
-      <div className="sigep-card mb-3">
-        <div className="sigep-card-body py-3">
-          <div className="d-flex flex-wrap gap-3 align-items-center justify-content-between">
-            <div>
-              <div className="small texto-suave text-uppercase fw-bold">Próxima ação do operador</div>
-              <div className="fw-semibold mt-1">
-                {agendada && !estado.pautaPublicada ? 'Inclua matérias na pauta e publique a pauta para iniciar a sessão.'
-                  : agendada ? 'Confira a pauta e clique em “Iniciar”.'
-                  : etapaAtualPapel === 'abertura' ? `Registre presença/justificativa dos parlamentares (${estado.presencasPendentes || 0} pendente(s)).`
-                  : etapaAtualPapel === 'ordem_do_dia' ? 'Prepare e realize as votações das matérias.'
-                  : etapaAtualPapel === 'encerramento' ? 'Conduza discursos/apartes e encerre a sessão quando concluir.'
-                  : encerrada ? 'Sessão encerrada. Revise ata e registros.'
-                  : 'Acompanhe a operação da sessão.'}
-              </div>
-            </div>
-            <div className="d-flex gap-2 flex-wrap">
-              <span className="etiqueta etiqueta-neutra">Etapa: {etapaAtual?.nome || '—'}</span>
-              <span className="etiqueta etiqueta-neutra">Presentes: {presentes}/{quorum?.totalMembros ?? 0}</span>
-              <span className="etiqueta etiqueta-neutra">Votações pendentes: {estado.votacoesPendentes || 0}</span>
-            </div>
-          </div>
-        </div>
-      </div>
 
           <details className="sigep-card mb-3" style={{ background: 'linear-gradient(160deg, #1a4f8a 0%, #24609a 55%, #1a4f8a 100%)', color: '#fff', border: 'none' }}>
             <summary className="sigep-card-header" style={{ borderBottomColor: 'rgba(255,255,255,.15)', cursor: 'pointer', listStyle: 'none' }}>
@@ -469,53 +437,6 @@ export default function OperacaoSessao() {
             </div>
           </details>
 
-          {etapas.length ? (
-            <div className="sigep-card mb-3">
-              <div className="sigep-card-header"><h5>Etapas automáticas da sessão</h5></div>
-              <div className="sigep-card-body">
-                <div className="list-group list-group-flush">
-                  {etapas.map((e) => {
-                    const atual = e.chave === s.etapa_atual_chave;
-                    const concluida = e.status === 'concluida';
-                    return (
-                      <div
-                        key={e.id}
-                        className="list-group-item d-flex justify-content-between align-items-center gap-2 px-0"
-                        style={{ background: atual ? '#eef4fb' : undefined, borderLeft: atual ? '3px solid #1a4f8a' : '3px solid transparent', paddingLeft: 12 }}
-                      >
-                        <span className={atual ? 'fw-semibold' : ''}>
-                          {concluida ? <i className="bi bi-check2-circle text-success me-2" /> : atual ? <i className="bi bi-record-circle text-primary me-2" /> : <i className="bi bi-circle me-2 texto-suave" />}
-                          {e.nome}
-                        </span>
-                        {atual ? <span className="etiqueta etiqueta-info">atual</span> : concluida ? <span className="small texto-suave">concluída</span> : null}
-                      </div>
-                    );
-                  })}
-                </div>
-                {emAndamento && DICAS_ETAPA[etapaAtualPapel] ? (
-                  <div className="alert alert-info py-2 small mt-3 mb-0">
-                    <i className="bi bi-magic me-1" />
-                    {DICAS_ETAPA[etapaAtualPapel]}
-                  </div>
-                ) : null}
-                {agendada && !estado.pautaPublicada ? (
-                  <div className="alert alert-warning py-2 small mt-3 mb-0">
-                    <i className="bi bi-exclamation-triangle me-1" />
-                    Para iniciar a sessão, inclua ao menos uma matéria na pauta e publique-a.
-                  </div>
-                ) : null}
-                {ativa && podeEncerrar && !estado.podeEncerrarSessao && motivosEncerramento.length ? (
-                  <div className="small texto-suave mt-3">
-                    <i className="bi bi-info-circle me-1" />
-                    Encerramento bloqueado: {motivosEncerramento.join(' ')}
-                  </div>
-                ) : null}
-                {!emAndamento && !encerrada ? <div className="small texto-suave mt-2">As etapas avançam automaticamente conforme a sessão é operada.</div> : null}
-              </div>
-            </div>
-          ) : (
-            <div className="sigep-card mb-3"><div className="sigep-card-body"><Vazio icone="bi-list-check" titulo="Nenhuma etapa configurada" /></div></div>
-          )}
 
       <div className="sigep-card mb-3">
         <div className="sigep-card-body py-2">
