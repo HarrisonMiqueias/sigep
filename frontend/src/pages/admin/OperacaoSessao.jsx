@@ -400,6 +400,30 @@ export default function OperacaoSessao() {
 
       <Feedback erro={erro} sucesso={sucesso} aoFecharErro={() => setErro('')} aoFecharSucesso={() => setSucesso('')} />
 
+      <div className="sigep-card mb-3">
+        <div className="sigep-card-body py-3">
+          <div className="d-flex flex-wrap gap-3 align-items-center justify-content-between">
+            <div>
+              <div className="small texto-suave text-uppercase fw-bold">Próxima ação do operador</div>
+              <div className="fw-semibold mt-1">
+                {agendada && !estado.pautaPublicada ? 'Inclua matérias na pauta e publique a pauta para iniciar a sessão.'
+                  : agendada ? 'Confira a pauta e clique em “Iniciar”.'
+                  : etapaAtualPapel === 'abertura' ? `Registre presença/justificativa dos parlamentares (${estado.presencasPendentes || 0} pendente(s)).`
+                  : etapaAtualPapel === 'ordem_do_dia' ? 'Prepare e realize as votações das matérias.'
+                  : etapaAtualPapel === 'encerramento' ? 'Conduza discursos/apartes e encerre a sessão quando concluir.'
+                  : encerrada ? 'Sessão encerrada. Revise ata e registros.'
+                  : 'Acompanhe a operação da sessão.'}
+              </div>
+            </div>
+            <div className="d-flex gap-2 flex-wrap">
+              <span className="etiqueta etiqueta-neutra">Etapa: {etapaAtual?.nome || '—'}</span>
+              <span className="etiqueta etiqueta-neutra">Presentes: {presentes}/{quorum?.totalMembros ?? 0}</span>
+              <span className="etiqueta etiqueta-neutra">Votações pendentes: {estado.votacoesPendentes || 0}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div className="row g-3 mb-3">
         <div className="col-lg-5">
           {etapas.length ? (
@@ -450,10 +474,10 @@ export default function OperacaoSessao() {
             <div className="sigep-card mb-3"><div className="sigep-card-body"><Vazio icone="bi-list-check" titulo="Nenhuma etapa configurada" /></div></div>
           )}
 
-          <div className="sigep-card" style={{ background: 'linear-gradient(160deg, #1a4f8a 0%, #24609a 55%, #1a4f8a 100%)', color: '#fff', border: 'none' }}>
-            <div className="sigep-card-header" style={{ borderBottomColor: 'rgba(255,255,255,.15)' }}>
-              <h5 style={{ color: '#fff' }}>Telão do plenário</h5>
-            </div>
+          <details className="sigep-card" style={{ background: 'linear-gradient(160deg, #1a4f8a 0%, #24609a 55%, #1a4f8a 100%)', color: '#fff', border: 'none' }}>
+            <summary className="sigep-card-header" style={{ borderBottomColor: 'rgba(255,255,255,.15)', cursor: 'pointer', listStyle: 'none' }}>
+              <h5 style={{ color: '#fff', margin: 0 }}><i className="bi bi-tv me-2" />Telão do plenário <span className="small fw-normal" style={{ color: 'rgba(255,255,255,.75)' }}>(clique para configurar)</span></h5>
+            </summary>
             <div className="sigep-card-body">
               <div className="rounded-3 p-3 mb-3" style={{ background: 'rgba(255,255,255,.08)', color: '#fff', minHeight: 110, border: '1px solid rgba(255,255,255,.12)' }}>
                 <div className="small text-uppercase" style={{ color: 'rgba(255,255,255,.72)', letterSpacing: '.06em' }}>
@@ -481,7 +505,7 @@ export default function OperacaoSessao() {
                 </a>
               </div>
             </div>
-          </div>
+          </details>
         </div>
 
         <div className="col-lg-7">
@@ -694,16 +718,19 @@ export default function OperacaoSessao() {
             </div>
           </div>
 
-          <div className="sigep-card mb-3">
-            <div className="sigep-card-header d-flex justify-content-between align-items-center gap-2">
-              <h5>Ocorrências e comunicados</h5>
-              {podeOperar && !encerrada ? (
-                <button type="button" className="btn btn-sm btn-outline-sigep" disabled={ocupado} onClick={() => abrirModalAcao('ocorrencia')}>
-                  <i className="bi bi-plus-lg me-1" /> Nova
-                </button>
-              ) : null}
-            </div>
+          <details className="sigep-card mb-3">
+            <summary className="sigep-card-header d-flex justify-content-between align-items-center gap-2" style={{ cursor: 'pointer' }}>
+              <h5 className="mb-0">Ocorrências e comunicados</h5>
+              <span className="small texto-suave">clique para expandir</span>
+            </summary>
             <div className="sigep-card-body">
+              {podeOperar && !encerrada ? (
+                <div className="mb-2">
+                  <button type="button" className="btn btn-sm btn-outline-sigep" disabled={ocupado} onClick={() => abrirModalAcao('ocorrencia')}>
+                    <i className="bi bi-plus-lg me-1" /> Nova ocorrência
+                  </button>
+                </div>
+              ) : null}
               {ocorrencias.length === 0 ? (
                 <div className="small texto-suave">Nenhuma ocorrência registrada.</div>
               ) : (
@@ -721,10 +748,10 @@ export default function OperacaoSessao() {
                 </ul>
               )}
             </div>
-          </div>
+          </details>
 
-          <div className="sigep-card mb-3">
-            <div className="sigep-card-header"><h5>Informações</h5></div>
+          <details className="sigep-card mb-3">
+            <summary className="sigep-card-header" style={{ cursor: 'pointer' }}><h5 className="mb-0">Informações</h5></summary>
             <div className="sigep-card-body small">
               <div className="d-flex justify-content-between py-1"><span className="texto-suave">Criada por</span><span>{s.criado_por_nome || '—'}</span></div>
               {s.encerrado_por_nome ? <div className="d-flex justify-content-between py-1"><span className="texto-suave">Encerrada por</span><span>{s.encerrado_por_nome}</span></div> : null}
@@ -733,7 +760,7 @@ export default function OperacaoSessao() {
               {s.cancelamento_motivo ? <div className="mt-1 texto-suave">Motivo do cancelamento: {s.cancelamento_motivo}</div> : null}
               {s.observacoes ? <div className="mt-2"><span className="texto-suave d-block">Observações</span>{s.observacoes}</div> : null}
             </div>
-          </div>
+          </details>
         </div>
       </div>
 
